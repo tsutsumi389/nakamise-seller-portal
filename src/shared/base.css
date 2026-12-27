@@ -69,6 +69,7 @@ fieldset.panel > legend + * { clear: both; }
 .table .num { text-align: right; font-feature-settings: "palt"; white-space: nowrap; }
 .table tbody tr:has(a.row) { position: relative; cursor: pointer; }
 .table tbody tr:has(a.row):hover { background: #fafafb; }
+.table .keep { white-space: nowrap; }
 .table a.row { font-weight: 700; text-decoration: none; }
 .table a.row::after { content: ""; position: absolute; inset: 0; }
 .with-image { display: flex; align-items: center; gap: 14px; }
@@ -114,7 +115,7 @@ dialog .actions { justify-content: flex-end; }
 .gate .actions { justify-content: center; }
 .gate .notice { width: 100%; }
 
-@media (max-width: 860px) {
+@media screen and (max-width: 860px) {
   .app { grid-template-columns: minmax(0, 1fr); align-content: start; }
   .side { position: static; height: auto; gap: 12px; padding: 14px 16px 10px; }
   .nav { display: flex; overflow-x: auto; scrollbar-width: none; }
@@ -135,7 +136,9 @@ dialog .actions { justify-content: flex-end; }
 /* 明細と請求書は、中身だけを印刷する。 */
 @media print {
   .app { display: block; }
-  .side, .back, .actions, .banner { display: none; }
+  .side, .back, .banner, .button { display: none; }
   .main { max-width: none; padding: 0; }
+  .split { grid-template-columns: minmax(0, 1fr); }
+  aside.stack { grid-template-columns: 1fr 1fr; align-items: start; }
   .panel { break-inside: avoid; }
 }

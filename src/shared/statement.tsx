@@ -15,8 +15,8 @@ export function Statement({ data, to, order }: { data: GetSettlementResponse; to
           <tbody>
             {data.lines.map((l, i) => (
               <tr key={i}>
-                <td>{order ? order(l.sellerOrderId, l.orderNumber) : <b>{l.orderNumber}</b>}</td>
-                <td>{l.kind === SettlementLineKind.REFUND ? "返品の返金" : "売上"}</td>
+                <td className="keep">{order ? order(l.sellerOrderId, l.orderNumber) : <b>{l.orderNumber}</b>}</td>
+                <td className="keep">{l.kind === SettlementLineKind.REFUND ? "返品の返金" : "売上"}</td>
                 <td>{dateLabel(l.occurredAt)}</td>
                 <td className="num" data-label="額">{yen(l.amountYen)}</td>
                 <td className="num" data-label="手数料">{yen(l.commissionYen)}<br /><span className="sub">{percent(l.commissionRateBps)}</span></td>
