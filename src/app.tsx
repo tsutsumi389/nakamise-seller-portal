@@ -1,20 +1,25 @@
 import { useQuery } from "@connectrpc/connect-query";
 import { SellerService, type Shop, ShopStatus } from "@nakamise/contracts/seller/v1/seller_service";
+import { SupportService } from "@nakamise/contracts/support/v1/support_service";
 import { useQuery as usePlainQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { createBrowserRouter, Link, Navigate, NavLink, Outlet, useNavigate, useOutletContext, useParams } from "react-router";
+import { AnalyticsPage } from "./pages/analytics.tsx";
 import { ApplyPage } from "./pages/apply.tsx";
+import { CouponsPage } from "./pages/coupons.tsx";
 import { HomePage } from "./pages/home.tsx";
 import { InvoicePage } from "./pages/invoice.tsx";
+import { MessagePage, MessagesPage } from "./pages/messages.tsx";
 import { OrderPage, OrdersPage } from "./pages/orders.tsx";
 import { PayoutPage, PayoutsPage } from "./pages/payouts.tsx";
 import { ProductPage, ProductsPage } from "./pages/products.tsx";
 import { ReturnsPage } from "./pages/returns.tsx";
+import { ReviewsPage } from "./pages/reviews.tsx";
 import { SettingsPage } from "./pages/settings.tsx";
 import { MovementsPage, StockPage } from "./pages/stock.tsx";
 import { queryClient } from "./shared/api.ts";
 import { freshSessionQuery, sessionQuery, useSession, type Viewer } from "./shared/session.ts";
-import { Account, Empty, Gate, Head, Icon, type IconName, Lantern, Loaded } from "./shared/ui.tsx";
+import { Account, Empty, Gate, Head, Icon, type IconName, Lantern, Loaded, Menu } from "./shared/ui.tsx";
 
 export type Context = { viewer: Viewer; shops: Shop[] };
 export type ShopContext = { shop: Shop };
@@ -49,8 +54,12 @@ const menu: { to: string; text: string; icon: IconName }[] = [
   { to: "", text: "ホーム", icon: "home" },
   { to: "orders", text: "注文", icon: "orders" },
   { to: "returns", text: "返品", icon: "returns" },
+  { to: "messages", text: "メッセージ", icon: "chat" },
   { to: "products", text: "商品", icon: "products" },
   { to: "stock", text: "在庫", icon: "stock" },
+  { to: "reviews", text: "レビュー", icon: "star" },
+  { to: "coupons", text: "クーポン", icon: "ticket" },
+  { to: "analytics", text: "分析", icon: "chart" },
   { to: "payouts", text: "売上と入金", icon: "money" },
   { to: "settings", text: "店舗の設定", icon: "shop" },
 ];
@@ -61,22 +70,30 @@ function ShopLayout() {
   const navigate = useNavigate();
   const shop = shops.find((s) => s.id === shopId);
   if (!shop) return <main className="main"><Empty title="店舗が見つかりません"><Link className="button" to="/">最初の画面へ</Link></Empty></main>;
+  return <OpenShop viewer={viewer} shops={shops} shop={shop} onSwitch={(id) => void navigate(`/shops/${id}`)} />;
+}
+
+const unreadLimit = 100;
+
+function OpenShop({ viewer, shops, shop, onSwitch }: { viewer: Viewer; shops: Shop[]; shop: Shop; onSwitch: (shopId: string) => void }) {
   const open = shop.status !== ShopStatus.APPLIED && shop.status !== ShopStatus.REJECTED;
+  const unread = useQuery(SupportService.method.listThreads, { shopId: shop.id, unreadOnly: true, pageSize: unreadLimit }, { enabled: open && viewer.shopIds.includes(shop.id), refetchInterval: 30_000 });
+  const count = unread.data?.threads.length ?? 0;
   return (
     <div className="app">
       <div className="side">
         <Link className="logo" to={`/shops/${shop.id}`}><Lantern /><span>nakamise<small>出店者</small></span></Link>
         <div className="shop-switch">
           {shops.length > 1 ? (
-            <select aria-label="店舗を切り替える" value={shop.id} onChange={(e) => void navigate(`/shops/${e.target.value}`)}>
+            <select aria-label="店舗を切り替える" value={shop.id} onChange={(e) => onSwitch(e.target.value)}>
               {shops.map((s) => <option key={s.id} value={s.id}>{s.profile?.name}</option>)}
             </select>
           ) : <b>{shop.profile?.name}</b>}
         </div>
         {open && (
-          <nav className="nav" aria-label="メニュー">
-            {menu.map((m) => <NavLink key={m.to} to={`/shops/${shop.id}${m.to && `/${m.to}`}`} end={!m.to}><Icon name={m.icon} />{m.text}</NavLink>)}
-          </nav>
+          <Menu>
+            {menu.map((m) => <NavLink key={m.to} to={`/shops/${shop.id}${m.to && `/${m.to}`}`} end={!m.to}><Icon name={m.icon} />{m.text}{m.to === "messages" && count > 0 && <span className="count" aria-label={`新着 ${count}件`}>{unread.data?.nextPageToken ? `${unreadLimit}+` : count}</span>}</NavLink>)}
+          </Menu>
         )}
         <Account name={viewer.name} email={viewer.email} />
       </div>
@@ -143,6 +160,11 @@ export const router = createBrowserRouter([
           { path: "orders/:orderId/invoice", Component: InvoicePage },
           { path: "payouts", Component: PayoutsPage },
           { path: "payouts/:settlementId", Component: PayoutPage },
+          { path: "messages", Component: MessagesPage },
+          { path: "messages/:threadId", Component: MessagePage },
+          { path: "reviews", Component: ReviewsPage },
+          { path: "coupons", Component: CouponsPage },
+          { path: "analytics", Component: AnalyticsPage },
           { path: "returns", Component: ReturnsPage },
           { path: "products", Component: ProductsPage },
           { path: "products/:productId", Component: ProductPage },

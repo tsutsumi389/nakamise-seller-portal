@@ -47,7 +47,7 @@ export function InvoicePage() {
                     <div><dt>番号</dt><dd>{c.number}</dd></div>
                     <div><dt>返品を受けた日</dt><dd>{dayLabel(c.issuedAt)}</dd></div>
                     <Taxes taxes={c.taxes} />
-                    <div className="sum"><dt>返金の額</dt><dd>{yen(c.amountYen)}</dd></div>
+                    <div className="sum"><dt>返品した額</dt><dd>{yen(c.amountYen)}</dd></div>
                   </dl>
                 </section>
               ))}
@@ -60,7 +60,10 @@ export function InvoicePage() {
                 <div><dt>販売業者</dt><dd>{v.legalName}</dd></div>
                 <div><dt>登録番号</dt><dd>{v.registrationNumber || "未登録"}</dd></div>
                 <div><dt>送料</dt><dd>{yen(v.shippingFeeYen)}</dd></div>
+                {v.discountYen > 0n && <div><dt>店舗のクーポン</dt><dd>{yen(-v.discountYen)}</dd></div>}
                 <div className="sum"><dt>合計（税込）</dt><dd>{yen(v.totalYen)}</dd></div>
+                {v.mallDiscountYen > 0n && <div><dt>うちモールのクーポン</dt><dd>{yen(v.mallDiscountYen)}</dd></div>}
+                {v.points > 0n && <div><dt>うちポイント</dt><dd>{yen(v.points)}</dd></div>}
                 <Taxes taxes={v.taxes} />
               </dl>
               {!v.registrationNumber && <p className="sub">登録番号がないため、適格請求書にはなりません。番号は「店舗の設定」で入れられます。</p>}

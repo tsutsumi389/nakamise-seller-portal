@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { messageOf } from "./errors.ts";
 import { loginErrorText, loginHref, logout } from "./session.ts";
 
@@ -15,6 +15,11 @@ const paths = {
   category: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   money: "M3 6h18v12H3zM3 10h18M7 15h4",
   ledger: "M5 3h14v18H5zM9 3v18M12 8h4M12 12h4",
+  chat: "M4 4h16v12H10l-5 4v-4H4zM8 9h8M8 12h5",
+  star: "M12 3l2.7 5.7 6.3.8-4.6 4.3 1.2 6.2-5.6-3-5.6 3 1.2-6.2L3 9.5l6.3-.8z",
+  ticket: "M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM14 6v12",
+  chart: "M4 20h16M7 16v-5M12 16V5M17 16v-8",
+  flag: "M5 21V4h13l-3 4 3 4H5",
   people: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M18 14.5a7 7 0 0 1 4 6.5",
 };
 export type IconName = keyof typeof paths;
@@ -31,6 +36,16 @@ export const Lantern = () => (
 export type Tone = "good" | "wait" | "bad" | "off";
 export type Label = { text: string; tone: Tone };
 export const State = ({ label }: { label: Label }) => <span className="state" data-tone={label.tone}>{label.text}</span>;
+
+/** 画面の種類のメニュー。横に並ぶ狭い画面では、開いている項目が見える位置まで動かす。 */
+export function Menu({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    ref.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [pathname]);
+  return <nav ref={ref} className="nav" aria-label="メニュー">{children}</nav>;
+}
 
 type HeadProps = { title: ReactNode; back?: { to: string; text: string }; children?: ReactNode };
 export function Head({ title, back, children }: HeadProps) {

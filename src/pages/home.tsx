@@ -2,6 +2,7 @@ import { useQuery } from "@connectrpc/connect-query";
 import { CatalogService, ProductStatus } from "@nakamise/contracts/catalog/v1/catalog_service";
 import { InventoryService } from "@nakamise/contracts/inventory/v1/inventory_service";
 import { OrderService, ReturnStatus, SellerOrderStatus } from "@nakamise/contracts/order/v1/order_service";
+import { SupportService } from "@nakamise/contracts/support/v1/support_service";
 import { Link } from "react-router";
 import { useShop } from "../app.tsx";
 import { orderLabel } from "../labels.ts";
@@ -20,6 +21,7 @@ export function HomePage() {
   const shop = useShop();
   const orders = useQuery(OrderService.method.listShopOrders, { shopId: shop.id, status: SellerOrderStatus.CONFIRMED, pageSize });
   const returns = useQuery(OrderService.method.listShopReturns, { shopId: shop.id, status: ReturnStatus.REQUESTED, pageSize });
+  const unread = useQuery(SupportService.method.listThreads, { shopId: shop.id, unreadOnly: true, pageSize });
   const drafts = useQuery(CatalogService.method.listProducts, { shopId: shop.id, status: ProductStatus.DRAFT, pageSize });
   const stocks = useQuery(InventoryService.method.listStocks, { shopId: shop.id, pageSize });
   const products = useQuery(CatalogService.method.listProducts, { shopId: shop.id, pageSize: 1 });
@@ -41,6 +43,7 @@ export function HomePage() {
       <div className="tiles">
         <Tile to={`${base}/orders?status=${SellerOrderStatus.CONFIRMED}`} label="発送待ちの注文" value={orders.data && { items: orders.data.orders.length, more: !!orders.data.nextPageToken }} />
         <Tile to={`${base}/returns?status=${ReturnStatus.REQUESTED}`} label="返事を待っている返品" value={returns.data && { items: returns.data.returns.length, more: !!returns.data.nextPageToken }} />
+        <Tile to={`${base}/messages`} label="新着のメッセージ" value={unread.data && { items: unread.data.threads.length, more: !!unread.data.nextPageToken }} />
         <Tile to={`${base}/products?status=${ProductStatus.DRAFT}`} label="下書きの商品" value={drafts.data && { items: drafts.data.products.length, more: !!drafts.data.nextPageToken }} />
         <Tile to={`${base}/stock`} label={`残り${lowStock}点以下の在庫`} value={stocks.data && { items: stocks.data.stocks.filter((s) => s.available <= lowStock).length, more: !!stocks.data.nextPageToken }} />
       </div>

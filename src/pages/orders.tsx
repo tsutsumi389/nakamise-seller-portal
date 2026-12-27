@@ -4,7 +4,7 @@ import { OrderService, type SellerOrder, SellerOrderStatus } from "@nakamise/con
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { useShop } from "../app.tsx";
-import { orderLabel, returnLabels } from "../labels.ts";
+import { chargedYen, orderLabel, returnLabels } from "../labels.ts";
 import { count, dateLabel, yen } from "../shared/format.ts";
 import { Ask, Empty, Field, Head, Loaded, More, ProductImage, State, text } from "../shared/ui.tsx";
 import { ReturnDetail } from "./returns.tsx";
@@ -82,7 +82,7 @@ export function OrderPage() {
   const order = useQuery(OrderService.method.getShopOrder, { shopId: shop.id, sellerOrderId: orderId }, {
     refetchInterval: (q) => {
       const o = q.state.data?.order?.sellerOrder;
-      if (o?.status === SellerOrderStatus.CANCELED) return o.refundedYen < o.totalYen ? 3_000 : false;
+      if (o?.status === SellerOrderStatus.CANCELED) return o.refundedYen < chargedYen(o) ? 3_000 : false;
       const expected = shipped && mirrored[shipped.status];
       return expected && o?.status !== expected ? 1_000 : false;
     },
@@ -104,7 +104,8 @@ export function OrderPage() {
               <div className="stack">
                 {s.status === SellerOrderStatus.CANCELED && (
                   <p className="notice">
-                    {s.refundedYen > 0n ? `お客さまへ${yen(s.refundedYen)}を返金しました。` : `お客さまへ${yen(s.totalYen)}の返金を手続きしています。`}
+                    {s.points > 0n && `お客さまへ${count(s.points)}ポイントを戻しました。`}
+                    {chargedYen(s) > 0n && (s.refundedYen > 0n ? `お客さまへ${yen(s.refundedYen)}を返金しました。` : `お客さまへ${yen(chargedYen(s))}の返金を手続きしています。`)}
                     {s.cancelReason && <><br />理由: {s.cancelReason}</>}
                   </p>
                 )}
@@ -148,8 +149,10 @@ export function OrderPage() {
                 <dl className="pairs">
                   <div><dt>商品</dt><dd>{yen(s.itemsTotalYen)}</dd></div>
                   <div><dt>送料</dt><dd>{yen(s.shippingFeeYen)}</dd></div>
+                  {s.discountYen > 0n && <div><dt>店舗のクーポン</dt><dd>{yen(-s.discountYen)}</dd></div>}
                   <div className="sum"><dt>合計（税込）</dt><dd>{yen(s.totalYen)}</dd></div>
                   {s.taxes.map((t) => <div key={t.taxCategory}><dt>うち消費税 {t.rateBps / 100}%</dt><dd>{yen(t.taxYen)}</dd></div>)}
+                  {s.mallDiscountYen + s.points > 0n && <div><dt>うちモールの負担</dt><dd>{yen(s.mallDiscountYen + s.points)}<br /><span className="sub">クーポンとポイント</span></dd></div>}
                   {s.refundedYen > 0n && <div><dt>返金した額</dt><dd>{yen(s.refundedYen)}</dd></div>}
                   <div><dt>注文日時</dt><dd>{dateLabel(o.placedAt)}</dd></div>
                 </dl>

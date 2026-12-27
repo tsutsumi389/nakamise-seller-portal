@@ -92,6 +92,7 @@ export function ReturnDetail({ item: r, order: o }: { item: Return; order: Selle
       <div><dt>理由</dt><dd>{reasonLabels[r.reason]}<br /><span className="text">{r.detail}</span></dd></div>
       <div><dt>申し込み</dt><dd>{dateLabel(r.requestedAt)}</dd></div>
       {r.shopNote && <div><dt>店舗からの連絡</dt><dd className="text">{r.shopNote}</dd></div>}
+      {r.refundPoints > 0n && <div className="sum"><dt>戻したポイント</dt><dd>{count(r.refundPoints)}</dd></div>}
       {r.refundYen > 0n && <div className="sum"><dt>返金</dt><dd>{yen(r.refundYen)}</dd></div>}
     </dl>
   );

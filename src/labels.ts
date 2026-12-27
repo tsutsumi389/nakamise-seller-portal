@@ -42,6 +42,9 @@ export function orderLabel(o: SellerOrder): Label {
   return { text: { [CanceledBy.BUYER]: "お客さまが取消", [CanceledBy.SHOP]: "店舗が取消", [CanceledBy.STAFF]: "運営が取消", [CanceledBy.UNSPECIFIED]: "取消" }[o.canceledBy], tone: "off" };
 }
 
+/** カードで支払われた額。店舗の売上のうち、モールのクーポンとポイントの分を除く。 */
+export const chargedYen = (o: SellerOrder) => o.totalYen - o.mallDiscountYen - o.points;
+
 export const carrierLabels: Record<Carrier, string> = {
   [Carrier.UNSPECIFIED]: "",
   [Carrier.YAMATO]: "ヤマト運輸",
