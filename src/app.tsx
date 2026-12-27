@@ -1,0 +1,149 @@
+import { useQuery } from "@connectrpc/connect-query";
+import { SellerService, type Shop, ShopStatus } from "@nakamise/contracts/seller/v1/seller_service";
+import { useQuery as usePlainQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { createBrowserRouter, Link, Navigate, NavLink, Outlet, useNavigate, useOutletContext, useParams } from "react-router";
+import { ApplyPage } from "./pages/apply.tsx";
+import { HomePage } from "./pages/home.tsx";
+import { OrderPage, OrdersPage } from "./pages/orders.tsx";
+import { ProductPage, ProductsPage } from "./pages/products.tsx";
+import { SettingsPage } from "./pages/settings.tsx";
+import { MovementsPage, StockPage } from "./pages/stock.tsx";
+import { queryClient } from "./shared/api.ts";
+import { freshSessionQuery, sessionQuery, useSession, type Viewer } from "./shared/session.ts";
+import { Account, Empty, Gate, Head, Icon, type IconName, Lantern, Loaded } from "./shared/ui.tsx";
+
+export type Context = { viewer: Viewer; shops: Shop[] };
+export type ShopContext = { shop: Shop };
+export const useShop = () => useOutletContext<ShopContext>().shop;
+
+function Root() {
+  const session = useSession();
+  return (
+    <Loaded query={session}>
+      {(viewer) => viewer ? <WithShops viewer={viewer} /> : (
+        <Gate title="出店者の画面" register="アカウントを作って出店を申し込む">商品の登録、在庫、注文、店舗の情報を扱います。</Gate>
+      )}
+    </Loaded>
+  );
+}
+
+function WithShops({ viewer }: { viewer: Viewer }) {
+  const shops = useQuery(SellerService.method.listMyShops, {}, { refetchInterval: 30_000 });
+  return <Loaded query={shops}>{(data) => <Outlet context={{ viewer, shops: data.shops } satisfies Context} />}</Loaded>;
+}
+
+/** 不承認や退店より、いま使える店舗を先に開く。 */
+const priority = [ShopStatus.ACTIVE, ShopStatus.SUSPENDED, ShopStatus.APPLIED, ShopStatus.REJECTED, ShopStatus.CLOSED];
+
+function Entry() {
+  const { shops } = useOutletContext<Context>();
+  const first = shops.toSorted((a, b) => priority.indexOf(a.status) - priority.indexOf(b.status))[0];
+  return <Navigate to={first ? `/shops/${first.id}` : "/apply"} replace />;
+}
+
+const menu: { to: string; text: string; icon: IconName }[] = [
+  { to: "", text: "ホーム", icon: "home" },
+  { to: "orders", text: "注文", icon: "orders" },
+  { to: "products", text: "商品", icon: "products" },
+  { to: "stock", text: "在庫", icon: "stock" },
+  { to: "settings", text: "店舗の設定", icon: "shop" },
+];
+
+function ShopLayout() {
+  const { viewer, shops } = useOutletContext<Context>();
+  const { shopId } = useParams();
+  const navigate = useNavigate();
+  const shop = shops.find((s) => s.id === shopId);
+  if (!shop) return <main className="main"><Empty title="店舗が見つかりません"><Link className="button" to="/">最初の画面へ</Link></Empty></main>;
+  const open = shop.status !== ShopStatus.APPLIED && shop.status !== ShopStatus.REJECTED;
+  return (
+    <div className="app">
+      <div className="side">
+        <Link className="logo" to={`/shops/${shop.id}`}><Lantern /><span>nakamise<small>出店者</small></span></Link>
+        <div className="shop-switch">
+          {shops.length > 1 ? (
+            <select aria-label="店舗を切り替える" value={shop.id} onChange={(e) => void navigate(`/shops/${e.target.value}`)}>
+              {shops.map((s) => <option key={s.id} value={s.id}>{s.profile?.name}</option>)}
+            </select>
+          ) : <b>{shop.profile?.name}</b>}
+        </div>
+        {open && (
+          <nav className="nav" aria-label="メニュー">
+            {menu.map((m) => <NavLink key={m.to} to={`/shops/${shop.id}${m.to && `/${m.to}`}`} end={!m.to}><Icon name={m.icon} />{m.text}</NavLink>)}
+          </nav>
+        )}
+        <Account name={viewer.name} email={viewer.email} />
+      </div>
+      <main className="main">
+        {open ? <Ready key={shop.id} viewer={viewer} shop={shop} /> : <Waiting shop={shop} />}
+      </main>
+    </div>
+  );
+}
+
+/** 承認の直後は、権限が届くまで少し待つ。 */
+function Ready({ viewer, shop }: { viewer: Viewer; shop: Shop }) {
+  const known = viewer.shopIds.includes(shop.id);
+  const fresh = usePlainQuery({ ...freshSessionQuery(shop.id), enabled: !known, refetchInterval: known ? false : 2_000 });
+  useEffect(() => {
+    if (fresh.data?.shopIds.includes(shop.id)) queryClient.setQueryData(sessionQuery.queryKey, fresh.data);
+  }, [fresh.data, shop.id]);
+  if (!known) return <Empty title="店舗を使う準備をしています"><p role="status">数秒で開きます。</p></Empty>;
+  return (
+    <>
+      {shop.status === ShopStatus.SUSPENDED && <p className="notice warn banner">いま休止中です。お客さまは新しく注文できません。{shop.statusReason && `理由: ${shop.statusReason}`}</p>}
+      {shop.status === ShopStatus.CLOSED && <p className="notice banner">退店しました。過去の注文と商品を見られます。</p>}
+      <Outlet context={{ shop } satisfies ShopContext} />
+    </>
+  );
+}
+
+function Waiting({ shop }: { shop: Shop }) {
+  if (shop.status === ShopStatus.APPLIED) {
+    return (
+      <>
+        <Head title={shop.profile?.name} />
+        <Empty title="出店の審査中です"><p>運営が内容を確かめています。承認されると、この画面のまま商品を登録できるようになります。</p></Empty>
+      </>
+    );
+  }
+  return (
+    <>
+      <Head title={shop.profile?.name} />
+      <Empty title="出店は承認されませんでした">
+        <p>理由: {shop.statusReason}</p>
+        <Link className="button" to={`/apply?from=${shop.id}`}>内容を直して申し込む</Link>
+      </Empty>
+    </>
+  );
+}
+
+const Missing = () => <Empty title="ページが見つかりません"><Link className="button" to="/">最初の画面へ</Link></Empty>;
+
+export const router = createBrowserRouter([
+  {
+    path: "/",
+    Component: Root,
+    children: [
+      { index: true, Component: Entry },
+      { path: "apply", Component: ApplyPage },
+      {
+        path: "shops/:shopId",
+        Component: ShopLayout,
+        children: [
+          { index: true, Component: HomePage },
+          { path: "orders", Component: OrdersPage },
+          { path: "orders/:orderId", Component: OrderPage },
+          { path: "products", Component: ProductsPage },
+          { path: "products/:productId", Component: ProductPage },
+          { path: "stock", Component: StockPage },
+          { path: "stock/:skuId", Component: MovementsPage },
+          { path: "settings", Component: SettingsPage },
+          { path: "*", Component: Missing },
+        ],
+      },
+      { path: "*", Component: () => <main className="main"><Missing /></main> },
+    ],
+  },
+]);
