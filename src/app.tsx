@@ -5,7 +5,9 @@ import { useEffect } from "react";
 import { createBrowserRouter, Link, Navigate, NavLink, Outlet, useNavigate, useOutletContext, useParams } from "react-router";
 import { ApplyPage } from "./pages/apply.tsx";
 import { HomePage } from "./pages/home.tsx";
+import { InvoicePage } from "./pages/invoice.tsx";
 import { OrderPage, OrdersPage } from "./pages/orders.tsx";
+import { PayoutPage, PayoutsPage } from "./pages/payouts.tsx";
 import { ProductPage, ProductsPage } from "./pages/products.tsx";
 import { ReturnsPage } from "./pages/returns.tsx";
 import { SettingsPage } from "./pages/settings.tsx";
@@ -49,6 +51,7 @@ const menu: { to: string; text: string; icon: IconName }[] = [
   { to: "returns", text: "返品", icon: "returns" },
   { to: "products", text: "商品", icon: "products" },
   { to: "stock", text: "在庫", icon: "stock" },
+  { to: "payouts", text: "売上と入金", icon: "money" },
   { to: "settings", text: "店舗の設定", icon: "shop" },
 ];
 
@@ -137,6 +140,9 @@ export const router = createBrowserRouter([
           { index: true, Component: HomePage },
           { path: "orders", Component: OrdersPage },
           { path: "orders/:orderId", Component: OrderPage },
+          { path: "orders/:orderId/invoice", Component: InvoicePage },
+          { path: "payouts", Component: PayoutsPage },
+          { path: "payouts/:settlementId", Component: PayoutPage },
           { path: "returns", Component: ReturnsPage },
           { path: "products", Component: ProductsPage },
           { path: "products/:productId", Component: ProductPage },

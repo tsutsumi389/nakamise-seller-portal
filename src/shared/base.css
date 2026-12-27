@@ -86,6 +86,11 @@ fieldset.panel > legend + * { clear: both; }
 .sum dt { color: inherit; }
 .more { display: flex; justify-content: center; margin-top: var(--gap-l); }
 
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--gap-m); }
+.figures > div { display: grid; gap: 4px; align-content: start; padding: 20px 24px; border-radius: var(--round-l); background: var(--soft); }
+.figures dt { font-size: var(--text-s); }
+.figures strong { display: block; font-size: 1.75rem; line-height: 1.4; font-feature-settings: "palt"; }
+
 /* 入力 */
 .form { display: grid; gap: var(--gap-l); max-width: 760px; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 20px var(--gap-m); }
@@ -126,3 +131,11 @@ dialog .actions { justify-content: flex-end; }
   .table .num { text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* 明細と請求書は、中身だけを印刷する。 */
+@media print {
+  .app { display: block; }
+  .side, .back, .actions, .banner { display: none; }
+  .main { max-width: none; padding: 0; }
+  .panel { break-inside: avoid; }
+}

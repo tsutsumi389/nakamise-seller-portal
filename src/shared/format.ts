@@ -1,9 +1,12 @@
 const number = new Intl.NumberFormat("ja-JP");
+const day = new Intl.DateTimeFormat("ja-JP", { dateStyle: "medium", timeZone: "Asia/Tokyo" });
 const dateTime = new Intl.DateTimeFormat("ja-JP", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tokyo" });
 
 export const count = (n: bigint | number) => number.format(n);
 export const yen = (n: bigint) => `${number.format(n)}円`;
 export const dateLabel = (t: { seconds: bigint } | undefined) => (t ? dateTime.format(Number(t.seconds) * 1000) : "");
+
+export const dayLabel = (t: { seconds: bigint } | undefined) => (t ? day.format(Number(t.seconds) * 1000) : "");
 
 /** 1万分の1の単位の率を、百分率で書く。 */
 export const percent = (bps: number) => `${number.format(bps / 100)}%`;

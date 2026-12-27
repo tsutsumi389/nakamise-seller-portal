@@ -13,6 +13,8 @@ const paths = {
   stock: "M3 20V9l9-5 9 5v11M7 20v-8h10v8M7 16h10",
   shop: "M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z",
   category: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  money: "M3 6h18v12H3zM3 10h18M7 15h4",
+  ledger: "M5 3h14v18H5zM9 3v18M12 8h4M12 12h4",
   people: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M18 14.5a7 7 0 0 1 4 6.5",
 };
 export type IconName = keyof typeof paths;
@@ -42,6 +44,16 @@ export function Head({ title, back, children }: HeadProps) {
     </>
   );
 }
+
+/** 紙や PDF に残すためのボタン。 */
+export const PrintButton = () => <button className="button quiet" onClick={() => window.print()}>印刷する</button>;
+
+/** 並べて見せる数字。 */
+export const Figures = ({ items }: { items: { label: string; value: string; note?: string }[] }) => (
+  <dl className="figures">
+    {items.map((i) => <div key={i.label}><dt>{i.label}</dt><dd><strong>{i.value}</strong>{i.note && <span className="sub">{i.note}</span>}</dd></div>)}
+  </dl>
+);
 
 export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => <div className="empty"><h2>{title}</h2>{children}</div>;
 

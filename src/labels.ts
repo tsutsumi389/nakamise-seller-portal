@@ -2,6 +2,7 @@ import { ProductStatus, TaxCategory } from "@nakamise/contracts/catalog/v1/catal
 import { Carrier } from "@nakamise/contracts/fulfillment/v1/fulfillment_service";
 import { MovementKind } from "@nakamise/contracts/inventory/v1/inventory_service";
 import { CanceledBy, ReturnReason, ReturnStatus, type SellerOrder, SellerOrderStatus } from "@nakamise/contracts/order/v1/order_service";
+import { SettlementStatus } from "@nakamise/contracts/settlement/v1/settlement_service";
 import type { Label } from "./shared/ui.tsx";
 
 export const productLabels: Record<ProductStatus, Label> = {
@@ -64,4 +65,13 @@ export const reasonLabels: Record<ReturnReason, string> = {
   [ReturnReason.DEFECTIVE]: "壊れている、または汚れている",
   [ReturnReason.WRONG_ITEM]: "注文と違う商品が届いた",
   [ReturnReason.CHANGED_MIND]: "お客さまの都合",
+};
+
+export const settlementLabels: Record<SettlementStatus, Label> = {
+  [SettlementStatus.UNSPECIFIED]: { text: "不明", tone: "off" },
+  [SettlementStatus.CLOSED]: { text: "運営が確認中", tone: "wait" },
+  [SettlementStatus.PAYING]: { text: "送金中", tone: "wait" },
+  [SettlementStatus.PAID]: { text: "支払い済み", tone: "good" },
+  [SettlementStatus.FAILED]: { text: "送金できず、運営が対応中", tone: "bad" },
+  [SettlementStatus.CARRIED_OVER]: { text: "支払いなし", tone: "off" },
 };

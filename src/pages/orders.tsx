@@ -153,6 +153,7 @@ export function OrderPage() {
                   {s.refundedYen > 0n && <div><dt>返金した額</dt><dd>{yen(s.refundedYen)}</dd></div>}
                   <div><dt>注文日時</dt><dd>{dateLabel(o.placedAt)}</dd></div>
                 </dl>
+                {[SellerOrderStatus.SHIPPED, SellerOrderStatus.DELIVERED].includes(s.status) && <p className="return-actions"><Link to="invoice">請求書の控えを見る</Link></p>}
               </aside>
             </div>
             {canceling && (
