@@ -1,6 +1,7 @@
 import { ProductStatus, TaxCategory } from "@nakamise/contracts/catalog/v1/catalog_service";
+import { Carrier } from "@nakamise/contracts/fulfillment/v1/fulfillment_service";
 import { MovementKind } from "@nakamise/contracts/inventory/v1/inventory_service";
-import { CanceledBy, type SellerOrder, SellerOrderStatus } from "@nakamise/contracts/order/v1/order_service";
+import { CanceledBy, ReturnReason, ReturnStatus, type SellerOrder, SellerOrderStatus } from "@nakamise/contracts/order/v1/order_service";
 import type { Label } from "./shared/ui.tsx";
 
 export const productLabels: Record<ProductStatus, Label> = {
@@ -25,9 +26,42 @@ export const movementLabels: Record<MovementKind, string> = {
   [MovementKind.RESERVED]: "注文のために確保",
   [MovementKind.RELEASED]: "確保を戻した",
   [MovementKind.EXPIRED]: "支払いがなく、確保を戻した",
+  [MovementKind.SHIPPED]: "発送",
+  [MovementKind.RETURNED]: "返品",
 };
 
 export function orderLabel(o: SellerOrder): Label {
-  if (o.status !== SellerOrderStatus.CANCELED) return { text: "発送待ち", tone: "wait" };
+  switch (o.status) {
+    case SellerOrderStatus.PREPARING: return { text: "発送の準備中", tone: "wait" };
+    case SellerOrderStatus.SHIPPED: return { text: "発送済み", tone: "good" };
+    case SellerOrderStatus.DELIVERED: return { text: "配達済み", tone: "good" };
+    case SellerOrderStatus.CANCELED: break;
+    default: return { text: "発送待ち", tone: "wait" };
+  }
   return { text: { [CanceledBy.BUYER]: "お客さまが取消", [CanceledBy.SHOP]: "店舗が取消", [CanceledBy.STAFF]: "運営が取消", [CanceledBy.UNSPECIFIED]: "取消" }[o.canceledBy], tone: "off" };
 }
+
+export const carrierLabels: Record<Carrier, string> = {
+  [Carrier.UNSPECIFIED]: "",
+  [Carrier.YAMATO]: "ヤマト運輸",
+  [Carrier.SAGAWA]: "佐川急便",
+  [Carrier.JAPAN_POST]: "日本郵便",
+  [Carrier.OTHER]: "そのほか",
+};
+
+export const returnLabels: Record<ReturnStatus, Label> = {
+  [ReturnStatus.UNSPECIFIED]: { text: "不明", tone: "off" },
+  [ReturnStatus.REQUESTED]: { text: "返事待ち", tone: "wait" },
+  [ReturnStatus.APPROVED]: { text: "商品の到着待ち", tone: "wait" },
+  [ReturnStatus.REJECTED]: { text: "断りました", tone: "off" },
+  [ReturnStatus.REFUNDING]: { text: "返金の手続き中", tone: "wait" },
+  [ReturnStatus.REFUNDED]: { text: "返金済み", tone: "good" },
+  [ReturnStatus.NOT_ACCEPTED]: { text: "受け入れなし", tone: "off" },
+};
+
+export const reasonLabels: Record<ReturnReason, string> = {
+  [ReturnReason.UNSPECIFIED]: "",
+  [ReturnReason.DEFECTIVE]: "壊れている、または汚れている",
+  [ReturnReason.WRONG_ITEM]: "注文と違う商品が届いた",
+  [ReturnReason.CHANGED_MIND]: "お客さまの都合",
+};

@@ -20,3 +20,7 @@
 @media (max-width: 860px) {
   .sku { grid-template-columns: 1fr 1fr; }
 }
+.return-actions { margin-top: var(--gap-m); }
+.pairs dt .image { width: 48px; }
+.inspect { display: grid; grid-template-columns: 1fr 1fr; gap: 12px var(--gap-m); margin: 0; padding: 0; border: 0; }
+.inspect legend { padding: 0; margin-bottom: 8px; font-weight: 700; }

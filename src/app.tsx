@@ -7,6 +7,7 @@ import { ApplyPage } from "./pages/apply.tsx";
 import { HomePage } from "./pages/home.tsx";
 import { OrderPage, OrdersPage } from "./pages/orders.tsx";
 import { ProductPage, ProductsPage } from "./pages/products.tsx";
+import { ReturnsPage } from "./pages/returns.tsx";
 import { SettingsPage } from "./pages/settings.tsx";
 import { MovementsPage, StockPage } from "./pages/stock.tsx";
 import { queryClient } from "./shared/api.ts";
@@ -45,6 +46,7 @@ function Entry() {
 const menu: { to: string; text: string; icon: IconName }[] = [
   { to: "", text: "ホーム", icon: "home" },
   { to: "orders", text: "注文", icon: "orders" },
+  { to: "returns", text: "返品", icon: "returns" },
   { to: "products", text: "商品", icon: "products" },
   { to: "stock", text: "在庫", icon: "stock" },
   { to: "settings", text: "店舗の設定", icon: "shop" },
@@ -135,6 +137,7 @@ export const router = createBrowserRouter([
           { index: true, Component: HomePage },
           { path: "orders", Component: OrdersPage },
           { path: "orders/:orderId", Component: OrderPage },
+          { path: "returns", Component: ReturnsPage },
           { path: "products", Component: ProductsPage },
           { path: "products/:productId", Component: ProductPage },
           { path: "stock", Component: StockPage },

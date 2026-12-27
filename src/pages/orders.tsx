@@ -1,15 +1,21 @@
 import { useInfiniteQuery, useMutation, useQuery } from "@connectrpc/connect-query";
+import { FulfillmentService, ShipmentStatus } from "@nakamise/contracts/fulfillment/v1/fulfillment_service";
 import { OrderService, type SellerOrder, SellerOrderStatus } from "@nakamise/contracts/order/v1/order_service";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { useShop } from "../app.tsx";
-import { orderLabel } from "../labels.ts";
+import { orderLabel, returnLabels } from "../labels.ts";
 import { count, dateLabel, yen } from "../shared/format.ts";
 import { Ask, Empty, Field, Head, Loaded, More, ProductImage, State, text } from "../shared/ui.tsx";
+import { ReturnDetail } from "./returns.tsx";
+import { ShippingPanel } from "./shipping.tsx";
 
 const filters = [
   { status: SellerOrderStatus.UNSPECIFIED, text: "すべて" },
   { status: SellerOrderStatus.CONFIRMED, text: "発送待ち" },
+  { status: SellerOrderStatus.PREPARING, text: "準備中" },
+  { status: SellerOrderStatus.SHIPPED, text: "発送済み" },
+  { status: SellerOrderStatus.DELIVERED, text: "配達済み" },
   { status: SellerOrderStatus.CANCELED, text: "取消" },
 ];
 
@@ -57,16 +63,28 @@ export function OrdersPage() {
   );
 }
 
+/** 発送の状態と、それが注文に反映されたときの状態。 */
+const mirrored: Partial<Record<ShipmentStatus, SellerOrderStatus>> = {
+  [ShipmentStatus.PACKING]: SellerOrderStatus.PREPARING,
+  [ShipmentStatus.SHIPPED]: SellerOrderStatus.SHIPPED,
+  [ShipmentStatus.DELIVERED]: SellerOrderStatus.DELIVERED,
+};
+
 export function OrderPage() {
   const shop = useShop();
   const { orderId = "" } = useParams();
   const [canceling, setCanceling] = useState(false);
   const cancel = useMutation(OrderService.method.cancelShopOrder);
-  // 取り消した後は、返金が済むまで表示を更新する。
+  // 注文の直後は、まだ発送の情報がない。
+  const shipment = useQuery(FulfillmentService.method.getShipment, { shopId: shop.id, sellerOrderId: orderId }, { refetchInterval: (q) => (q.state.data ? false : 3_000) });
+  const shipped = shipment.data?.shipment;
+  // 取り消した後は返金が済むまで、発送の操作の後は注文に反映されるまで、表示を更新する。
   const order = useQuery(OrderService.method.getShopOrder, { shopId: shop.id, sellerOrderId: orderId }, {
     refetchInterval: (q) => {
       const o = q.state.data?.order?.sellerOrder;
-      return o?.status === SellerOrderStatus.CANCELED && o.refundedYen < o.totalYen ? 3_000 : false;
+      if (o?.status === SellerOrderStatus.CANCELED) return o.refundedYen < o.totalYen ? 3_000 : false;
+      const expected = shipped && mirrored[shipped.status];
+      return expected && o?.status !== expected ? 1_000 : false;
     },
   });
   return (
@@ -75,11 +93,12 @@ export function OrderPage() {
         const s = o?.sellerOrder;
         if (!o || !s) return null;
         const to = o.shippingAddress;
+        const cancelable = [SellerOrderStatus.CONFIRMED, SellerOrderStatus.PREPARING].includes(s.status);
         return (
           <>
             <Head title={`注文 ${o.orderNumber}`} back={{ to: `/shops/${shop.id}/orders`, text: "注文の一覧" }}>
               <State label={orderLabel(s)} />
-              {s.status === SellerOrderStatus.CONFIRMED && <button className="button danger" onClick={() => setCanceling(true)}>この注文を取り消す</button>}
+              {cancelable && <button className="button danger" onClick={() => setCanceling(true)}>この注文を取り消す</button>}
             </Head>
             <div className="split">
               <div className="stack">
@@ -89,6 +108,14 @@ export function OrderPage() {
                     {s.cancelReason && <><br />理由: {s.cancelReason}</>}
                   </p>
                 )}
+                {shipped && <ShippingPanel shipment={shipped} />}
+                {s.returns.map((r) => (
+                  <section className="panel" key={r.id}>
+                    <header className="head"><h2>返品</h2><State label={returnLabels[r.status]} /></header>
+                    <ReturnDetail item={r} order={s} />
+                    <p className="return-actions"><Link to={`/shops/${shop.id}/returns`}>返品の画面で対応する</Link></p>
+                  </section>
+                ))}
                 <section className="panel">
                   <h2>商品</h2>
                   <table className="table">
@@ -123,6 +150,7 @@ export function OrderPage() {
                   <div><dt>送料</dt><dd>{yen(s.shippingFeeYen)}</dd></div>
                   <div className="sum"><dt>合計（税込）</dt><dd>{yen(s.totalYen)}</dd></div>
                   {s.taxes.map((t) => <div key={t.taxCategory}><dt>うち消費税 {t.rateBps / 100}%</dt><dd>{yen(t.taxYen)}</dd></div>)}
+                  {s.refundedYen > 0n && <div><dt>返金した額</dt><dd>{yen(s.refundedYen)}</dd></div>}
                   <div><dt>注文日時</dt><dd>{dateLabel(o.placedAt)}</dd></div>
                 </dl>
               </aside>

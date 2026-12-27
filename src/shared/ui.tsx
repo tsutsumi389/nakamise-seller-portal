@@ -7,6 +7,8 @@ const line = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke
 const paths = {
   home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
   orders: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
+  returns: "M8 4L4 8l4 4M4 8h10a6 6 0 0 1 0 12H8",
+  mail: "M3 5h18v14H3zM3 6l9 7 9-7",
   products: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8",
   stock: "M3 20V9l9-5 9 5v11M7 20v-8h10v8M7 16h10",
   shop: "M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z",
