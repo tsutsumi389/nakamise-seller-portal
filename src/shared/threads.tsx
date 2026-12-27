@@ -91,7 +91,7 @@ export function ThreadView({ id, me, back, about, actions }: ThreadProps) {
 }
 
 function Reply({ id }: { id: string }) {
-  const send = useMutation(SupportService.method.sendMessage);
+  const send = useMutation(SupportService.method.sendMessage, { meta: { done: "送りました" } });
   const [key] = useState(() => crypto.randomUUID());
   return (
     <form className="stack" onSubmit={(e) => { e.preventDefault(); send.mutate({ threadId: id, body: text(new FormData(e.currentTarget), "body"), idempotencyKey: key }); }}>

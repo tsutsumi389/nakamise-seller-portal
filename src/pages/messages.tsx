@@ -20,7 +20,7 @@ export function MessagePage() {
   const shop = useShop();
   const { threadId = "" } = useParams();
   const [asking, setAsking] = useState(false);
-  const escalate = useMutation(SupportService.method.escalateThread);
+  const escalate = useMutation(SupportService.method.escalateThread, { meta: { done: "運営に相談しました" } });
   const base = `/shops/${shop.id}`;
   const about = (t: Thread) => (t.productId ? `${base}/products/${t.productId}` : `${base}/orders/${t.sellerOrderId}`);
   return (

@@ -3,14 +3,14 @@ import { SellerService, ShopStatus } from "@nakamise/contracts/seller/v1/seller_
 import { useState } from "react";
 import { useShop } from "../app.tsx";
 import { parseInteger, percent } from "../shared/format.ts";
-import { Ask, Field, Head, Problem, text } from "../shared/ui.tsx";
+import { Ask, Careful, Field, Head, Problem, text } from "../shared/ui.tsx";
 import { ProfileForm } from "./profile-form.tsx";
 
 export function SettingsPage() {
   const shop = useShop();
-  const profile = useMutation(SellerService.method.updateShopProfile);
-  const shipping = useMutation(SellerService.method.setShippingRule);
-  const resume = useMutation(SellerService.method.resumeShop);
+  const profile = useMutation(SellerService.method.updateShopProfile, { meta: { done: "店舗の情報を保存しました" } });
+  const shipping = useMutation(SellerService.method.setShippingRule, { meta: { done: "送料を保存しました" } });
+  const resume = useMutation(SellerService.method.resumeShop, { meta: { done: "営業を再開しました" } });
   const [problem, setProblem] = useState<string>();
   const [asking, setAsking] = useState<"suspend" | "close">();
   const closed = shop.status === ShopStatus.CLOSED;
@@ -32,7 +32,6 @@ export function SettingsPage() {
             <Field label="送料無料になる額（税込、円）" hint="任意">{(f) => <input {...f} name="free" inputMode="numeric" defaultValue={shop.shippingRule?.freeThresholdYen ? String(shop.shippingRule.freeThresholdYen) : ""} />}</Field>
             <div className="actions wide">
               <button className="button">送料を保存する</button>
-              {shipping.isSuccess && <span className="sub" role="status">保存しました</span>}
               {problem && <span className="error" role="alert">{problem}</span>}
               <Problem error={shipping.error} />
             </div>
@@ -41,20 +40,19 @@ export function SettingsPage() {
       </form>
       <ProfileForm profile={shop.profile} pending={closed || profile.isPending} error={profile.error} onSubmit={(p) => profile.mutate({ shopId: shop.id, profile: p })}>
         <button className="button" disabled={closed || profile.isPending}>店舗の情報を保存する</button>
-        {profile.isSuccess && <span className="sub" role="status">保存しました</span>}
       </ProfileForm>
       <section className="panel form">
         <h2>契約と営業</h2>
         <dl className="pairs"><div><dt>販売手数料</dt><dd>売上の{percent(shop.commissionRateBps)}</dd></div></dl>
         <Problem error={resume.error} />
-        {!closed && (
-          <div className="actions">
-            {shop.status === ShopStatus.ACTIVE && <button className="button quiet" onClick={() => setAsking("suspend")}>営業を休止する</button>}
-            {shop.status === ShopStatus.SUSPENDED && <button className="button" disabled={resume.isPending} onClick={() => resume.mutate({ shopId: shop.id })}>営業を再開する</button>}
-            <button className="button danger" onClick={() => setAsking("close")}>退店する</button>
-          </div>
-        )}
+        {shop.status === ShopStatus.SUSPENDED && <div className="actions"><button className="button" disabled={resume.isPending} onClick={() => resume.mutate({ shopId: shop.id })}>営業を再開する</button></div>}
       </section>
+      {!closed && (
+        <Careful items={[
+          ...(shop.status === ShopStatus.ACTIVE ? [{ text: "商品をしばらく見えなくします。いつでも再開できます。", action: "営業を休止する", onClick: () => setAsking("suspend") }] : []),
+          { text: "すべての商品の販売を終えます。元に戻せません。", action: "退店する", onClick: () => setAsking("close") },
+        ]} />
+      )}
       {asking === "suspend" && <Suspend onClose={() => setAsking(undefined)} />}
       {asking === "close" && <Close onClose={() => setAsking(undefined)} />}
     </div>
@@ -63,7 +61,7 @@ export function SettingsPage() {
 
 function Suspend({ onClose }: { onClose: () => void }) {
   const shop = useShop();
-  const suspend = useMutation(SellerService.method.suspendShop);
+  const suspend = useMutation(SellerService.method.suspendShop, { meta: { done: "営業を休止しました" } });
   return (
     <Ask title="営業を休止しますか？" action="休止する" pending={suspend.isPending} error={suspend.error} onClose={onClose}
       onSubmit={(f) => suspend.mutate({ shopId: shop.id, reason: text(f, "reason") }, { onSuccess: onClose })}>

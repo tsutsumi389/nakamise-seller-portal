@@ -22,6 +22,8 @@ npm run lint && npm run typecheck && npm test  # 直している間の短い確�
 
 - APIは connect-query の `useQuery`、`useInfiniteQuery`、`useMutation` で呼びます。変更が成功すると、開いている画面は自動で取り直します（`src/shared/api.ts`）。
 - エラーの文は `src/shared/errors.ts` の `messageOf` を通します。
+- いま一番してほしい操作は、画面の上の `Next` に1つだけ置きます。取り返しのつかない操作は、一番下の `Careful` に置きます。
+- 操作が済んだことは、`useMutation` の `meta.done` に書いた文で知らせます。
 - 金額や数量は、API の型に合わせて `bigint` で扱います。
 - 画面の文、コメント、コミットの文は日本語で書きます。
 

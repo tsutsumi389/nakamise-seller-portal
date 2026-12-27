@@ -6,9 +6,9 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { useShop } from "../app.tsx";
 import { chargedYen, orderLabel, returnLabels } from "../labels.ts";
 import { count, dateLabel, yen } from "../shared/format.ts";
-import { Ask, Empty, Field, Head, Loaded, More, ProductImage, State, text } from "../shared/ui.tsx";
+import { Ask, Careful, Empty, Field, Head, Loaded, More, ProductImage, Progress, State, text } from "../shared/ui.tsx";
 import { ReturnDetail } from "./returns.tsx";
-import { ShippingPanel } from "./shipping.tsx";
+import { ShippingNext, ShippingPanel } from "./shipping.tsx";
 
 const filters = [
   { status: SellerOrderStatus.UNSPECIFIED, text: "すべて" },
@@ -20,6 +20,13 @@ const filters = [
 ];
 
 const summary = (o: SellerOrder) => `${o.lines[0]?.productName ?? ""}${o.lines.length > 1 ? ` ほか${o.lines.length - 1}種類` : ""}`;
+
+/** 一覧の中で、注文を商品の写真と名前で見分ける。 */
+export const OrderLink = ({ order: o, to }: { order: SellerOrder; to: string }) => (
+  <span className="with-image"><ProductImage src={o.lines[0]?.imageUrl} name={summary(o)} /><Link className="row" to={to}>{summary(o)}</Link></span>
+);
+
+const stages = [SellerOrderStatus.CONFIRMED, SellerOrderStatus.PREPARING, SellerOrderStatus.SHIPPED, SellerOrderStatus.DELIVERED];
 
 export function OrdersPage() {
   const shop = useShop();
@@ -41,12 +48,12 @@ export function OrdersPage() {
           return (
             <>
               <table className="table">
-                <thead><tr><th>注文番号</th><th>商品</th><th>注文日時</th><th className="num">金額</th><th>状態</th></tr></thead>
+                <thead><tr><th>商品</th><th>注文番号</th><th>注文日時</th><th className="num">金額</th><th>状態</th></tr></thead>
                 <tbody>
                   {list.map((o) => o.sellerOrder && (
                     <tr key={o.sellerOrder.id}>
-                      <td><Link className="row" to={o.sellerOrder.id}>{o.orderNumber}</Link></td>
-                      <td>{summary(o.sellerOrder)}</td>
+                      <td><OrderLink order={o.sellerOrder} to={o.sellerOrder.id} /></td>
+                      <td data-label="注文番号">{o.orderNumber}</td>
                       <td>{dateLabel(o.placedAt)}</td>
                       <td className="num">{yen(o.sellerOrder.totalYen)}</td>
                       <td><State label={orderLabel(o.sellerOrder)} /></td>
@@ -74,7 +81,7 @@ export function OrderPage() {
   const shop = useShop();
   const { orderId = "" } = useParams();
   const [canceling, setCanceling] = useState(false);
-  const cancel = useMutation(OrderService.method.cancelShopOrder);
+  const cancel = useMutation(OrderService.method.cancelShopOrder, { meta: { done: "注文を取り消しました" } });
   // 注文の直後は、まだ発送の情報がない。
   const shipment = useQuery(FulfillmentService.method.getShipment, { shopId: shop.id, sellerOrderId: orderId }, { refetchInterval: (q) => (q.state.data ? false : 3_000) });
   const shipped = shipment.data?.shipment;
@@ -98,8 +105,8 @@ export function OrderPage() {
           <>
             <Head title={`注文 ${o.orderNumber}`} back={{ to: `/shops/${shop.id}/orders`, text: "注文の一覧" }}>
               <State label={orderLabel(s)} />
-              {cancelable && <button className="button danger" onClick={() => setCanceling(true)}>この注文を取り消す</button>}
             </Head>
+            {stages.includes(s.status) && <div className="order-top"><Progress label="発送の進み具合" steps={["注文", "発送の準備", "発送", "お届け"]} at={stages.indexOf(s.status)} />{shipped && <ShippingNext shipment={shipped} />}</div>}
             <div className="split">
               <div className="stack">
                 {s.status === SellerOrderStatus.CANCELED && (
@@ -159,6 +166,7 @@ export function OrderPage() {
                 {[SellerOrderStatus.SHIPPED, SellerOrderStatus.DELIVERED].includes(s.status) && <p className="return-actions"><Link to="invoice">請求書の控えを見る</Link></p>}
               </aside>
             </div>
+            {cancelable && <Careful items={[{ text: "在庫がないなど、発送できないときに使います。お客さまへ全額を返金します。", action: "この注文を取り消す", onClick: () => setCanceling(true) }]} />}
             {canceling && (
               <Ask
                 title="この注文を取り消しますか？" action="取り消して返金する" danger pending={cancel.isPending} error={cancel.error} onClose={() => { setCanceling(false); cancel.reset(); }}

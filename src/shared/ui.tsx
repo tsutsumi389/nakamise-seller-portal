@@ -1,7 +1,8 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
-import { Link, useLocation } from "react-router";
+import { Link } from "react-router";
 import { messageOf } from "./errors.ts";
 import { loginErrorText, loginHref, logout } from "./session.ts";
+import { useToasts } from "./toast.ts";
 
 const line = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 const paths = {
@@ -20,6 +21,10 @@ const paths = {
   ticket: "M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM14 6v12",
   chart: "M4 20h16M7 16v-5M12 16V5M17 16v-8",
   flag: "M5 21V4h13l-3 4 3 4H5",
+  menu: "M4 6h16M4 12h16M4 18h16",
+  close: "M6 6l12 12M18 6L6 18",
+  arrow: "M9 5l7 7-7 7",
+  check: "M5 12.5l4.5 4.5L19 7.5",
   people: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M18 14.5a7 7 0 0 1 4 6.5",
 };
 export type IconName = keyof typeof paths;
@@ -37,14 +42,44 @@ export type Tone = "good" | "wait" | "bad" | "off";
 export type Label = { text: string; tone: Tone };
 export const State = ({ label }: { label: Label }) => <span className="state" data-tone={label.tone}>{label.text}</span>;
 
-/** 画面の種類のメニュー。横に並ぶ狭い画面では、開いている項目が見える位置まで動かす。 */
-export function Menu({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLElement>(null);
-  const { pathname } = useLocation();
-  useEffect(() => {
-    ref.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [pathname]);
-  return <nav ref={ref} className="nav" aria-label="メニュー">{children}</nav>;
+/** 操作が終わったことの知らせ。 */
+export function Toasts() {
+  return <div className="toasts" role="status">{useToasts().map((t) => <p key={t.id}><Icon name="check" />{t.text}</p>)}</div>;
+}
+
+/** 次にすること。画面の中で、いちばん先に見てほしい操作をここに1つだけ置く。 */
+export function Next({ title, children, actions }: { title: string; children?: ReactNode; actions?: ReactNode }) {
+  return (
+    <section className="next">
+      <div>
+        <p className="next-label">次にすること</p>
+        <h2>{title}</h2>
+        {children}
+      </div>
+      {actions && <div className="actions">{actions}</div>}
+    </section>
+  );
+}
+
+/** 状態の進み具合。at は、いまの段階の番号。 */
+export function Progress({ label, steps, at }: { label: string; steps: string[]; at: number }) {
+  return (
+    <ol className="progress" aria-label={label} style={{ gridTemplateColumns: `repeat(${steps.length}, 1fr)` }}>
+      {steps.map((s, i) => <li key={s} data-done={i <= at || undefined} aria-current={i === at ? "step" : undefined}>{s}</li>)}
+    </ol>
+  );
+}
+
+/** 元に戻しにくい操作。ふだんの操作と間違えないよう、画面のいちばん下に分けて置く。 */
+export function Careful({ items }: { items: { text: string; action: string; disabled?: boolean; onClick: () => void }[] }) {
+  if (items.length === 0) return null;
+  return (
+    <section className="careful" aria-label="注意が要る操作">
+      {items.map((i) => (
+        <div key={i.action}><p>{i.text}</p><button type="button" className="button danger small" disabled={i.disabled} onClick={i.onClick}>{i.action}</button></div>
+      ))}
+    </section>
+  );
 }
 
 type HeadProps = { title: ReactNode; back?: { to: string; text: string }; children?: ReactNode };

@@ -1,9 +1,10 @@
 import { useQuery } from "@connectrpc/connect-query";
+import { OrderService, ReturnStatus, SellerOrderStatus } from "@nakamise/contracts/order/v1/order_service";
 import { SellerService, type Shop, ShopStatus } from "@nakamise/contracts/seller/v1/seller_service";
 import { SupportService } from "@nakamise/contracts/support/v1/support_service";
 import { useQuery as usePlainQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { createBrowserRouter, Link, Navigate, NavLink, Outlet, useNavigate, useOutletContext, useParams } from "react-router";
+import { createBrowserRouter, Link, Navigate, Outlet, useNavigate, useOutletContext, useParams } from "react-router";
 import { AnalyticsPage } from "./pages/analytics.tsx";
 import { ApplyPage } from "./pages/apply.tsx";
 import { CouponsPage } from "./pages/coupons.tsx";
@@ -18,8 +19,9 @@ import { ReviewsPage } from "./pages/reviews.tsx";
 import { SettingsPage } from "./pages/settings.tsx";
 import { MovementsPage, StockPage } from "./pages/stock.tsx";
 import { queryClient } from "./shared/api.ts";
+import { type MenuGroup, Side } from "./shared/menu.tsx";
 import { freshSessionQuery, sessionQuery, useSession, type Viewer } from "./shared/session.ts";
-import { Account, Empty, Gate, Head, Icon, type IconName, Lantern, Loaded, Menu } from "./shared/ui.tsx";
+import { Account, Empty, Gate, Head, Lantern, Loaded, Toasts } from "./shared/ui.tsx";
 
 export type Context = { viewer: Viewer; shops: Shop[] };
 export type ShopContext = { shop: Shop };
@@ -50,18 +52,26 @@ function Entry() {
   return <Navigate to={first ? `/shops/${first.id}` : "/apply"} replace />;
 }
 
-const menu: { to: string; text: string; icon: IconName }[] = [
-  { to: "", text: "ホーム", icon: "home" },
-  { to: "orders", text: "注文", icon: "orders" },
-  { to: "returns", text: "返品", icon: "returns" },
-  { to: "messages", text: "メッセージ", icon: "chat" },
-  { to: "products", text: "商品", icon: "products" },
-  { to: "stock", text: "在庫", icon: "stock" },
-  { to: "reviews", text: "レビュー", icon: "star" },
-  { to: "coupons", text: "クーポン", icon: "ticket" },
-  { to: "analytics", text: "分析", icon: "chart" },
-  { to: "payouts", text: "売上と入金", icon: "money" },
-  { to: "settings", text: "店舗の設定", icon: "shop" },
+type Waiting = { orders: number | undefined; returns: number | undefined; messages: number | undefined };
+
+const menuOf = (base: string, waiting: Waiting): MenuGroup[] => [
+  { items: [{ to: base, text: "ホーム", icon: "home", end: true, main: true }] },
+  { title: "注文とお客さま", items: [
+    { to: `${base}/orders`, text: "注文", icon: "orders", count: waiting.orders, main: true },
+    { to: `${base}/messages`, text: "メッセージ", icon: "chat", count: waiting.messages, main: true },
+    { to: `${base}/returns`, text: "返品", icon: "returns", count: waiting.returns },
+    { to: `${base}/reviews`, text: "レビュー", icon: "star" },
+  ] },
+  { title: "商品", items: [
+    { to: `${base}/products`, text: "商品", icon: "products", main: true },
+    { to: `${base}/stock`, text: "在庫", icon: "stock" },
+    { to: `${base}/coupons`, text: "クーポン", icon: "ticket" },
+  ] },
+  { title: "お店", items: [
+    { to: `${base}/analytics`, text: "分析", icon: "chart" },
+    { to: `${base}/payouts`, text: "売上と入金", icon: "money" },
+    { to: `${base}/settings`, text: "店舗の設定", icon: "shop" },
+  ] },
 ];
 
 function ShopLayout() {
@@ -73,16 +83,19 @@ function ShopLayout() {
   return <OpenShop viewer={viewer} shops={shops} shop={shop} onSwitch={(id) => void navigate(`/shops/${id}`)} />;
 }
 
-const unreadLimit = 100;
+const waitingLimit = 100;
 
 function OpenShop({ viewer, shops, shop, onSwitch }: { viewer: Viewer; shops: Shop[]; shop: Shop; onSwitch: (shopId: string) => void }) {
   const open = shop.status !== ShopStatus.APPLIED && shop.status !== ShopStatus.REJECTED;
-  const unread = useQuery(SupportService.method.listThreads, { shopId: shop.id, unreadOnly: true, pageSize: unreadLimit }, { enabled: open && viewer.shopIds.includes(shop.id), refetchInterval: 30_000 });
-  const count = unread.data?.threads.length ?? 0;
+  const options = { enabled: open && viewer.shopIds.includes(shop.id), refetchInterval: 30_000 };
+  const key = { shopId: shop.id, pageSize: waitingLimit };
+  const orders = useQuery(OrderService.method.listShopOrders, { ...key, status: SellerOrderStatus.CONFIRMED }, options);
+  const returns = useQuery(OrderService.method.listShopReturns, { ...key, status: ReturnStatus.REQUESTED }, options);
+  const unread = useQuery(SupportService.method.listThreads, { ...key, unreadOnly: true }, options);
+  const groups = menuOf(`/shops/${shop.id}`, { orders: orders.data?.orders.length, returns: returns.data?.returns.length, messages: unread.data?.threads.length });
   return (
     <div className="app">
-      <div className="side">
-        <Link className="logo" to={`/shops/${shop.id}`}><Lantern /><span>nakamise<small>出店者</small></span></Link>
+      <Side groups={open ? groups : []} account={<Account name={viewer.name} email={viewer.email} />} brand={<Link className="logo" to={`/shops/${shop.id}`}><Lantern /><span>nakamise<small>出店者</small></span></Link>}>
         <div className="shop-switch">
           {shops.length > 1 ? (
             <select aria-label="店舗を切り替える" value={shop.id} onChange={(e) => onSwitch(e.target.value)}>
@@ -90,16 +103,11 @@ function OpenShop({ viewer, shops, shop, onSwitch }: { viewer: Viewer; shops: Sh
             </select>
           ) : <b>{shop.profile?.name}</b>}
         </div>
-        {open && (
-          <Menu>
-            {menu.map((m) => <NavLink key={m.to} to={`/shops/${shop.id}${m.to && `/${m.to}`}`} end={!m.to}><Icon name={m.icon} />{m.text}{m.to === "messages" && count > 0 && <span className="count" aria-label={`新着 ${count}件`}>{unread.data?.nextPageToken ? `${unreadLimit}+` : count}</span>}</NavLink>)}
-          </Menu>
-        )}
-        <Account name={viewer.name} email={viewer.email} />
-      </div>
+      </Side>
       <main className="main">
-        {open ? <Ready key={shop.id} viewer={viewer} shop={shop} /> : <Waiting shop={shop} />}
+        {open ? <Ready key={shop.id} viewer={viewer} shop={shop} /> : <InReview shop={shop} />}
       </main>
+      <Toasts />
     </div>
   );
 }
@@ -121,7 +129,7 @@ function Ready({ viewer, shop }: { viewer: Viewer; shop: Shop }) {
   );
 }
 
-function Waiting({ shop }: { shop: Shop }) {
+function InReview({ shop }: { shop: Shop }) {
   if (shop.status === ShopStatus.APPLIED) {
     return (
       <>

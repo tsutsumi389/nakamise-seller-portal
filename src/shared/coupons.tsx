@@ -19,7 +19,7 @@ export function Coupons({ shopId, note, readOnly = false }: { shopId: string; no
   const [creating, setCreating] = useState(false);
   const [target, setTarget] = useState<Coupon>();
   const [now] = useState(() => Date.now());
-  const stop = useMutation(PromotionService.method.stopCoupon);
+  const stop = useMutation(PromotionService.method.stopCoupon, { meta: { done: "クーポンを止めました" } });
   const coupons = useInfiniteQuery(PromotionService.method.listCoupons, { shopId, pageToken: "" }, {
     pageParamKey: "pageToken", getNextPageParam: (last) => last.nextPageToken || undefined,
   });
@@ -69,7 +69,7 @@ export function Coupons({ shopId, note, readOnly = false }: { shopId: string; no
 const today = (days = 0) => new Date(Date.now() + 9 * 3_600_000 + days * 86_400_000).toISOString().slice(0, 10);
 
 function CreateForm({ shopId, note, onClose }: { shopId: string; note: string; onClose: () => void }) {
-  const create = useMutation(PromotionService.method.createCoupon);
+  const create = useMutation(PromotionService.method.createCoupon, { meta: { done: "クーポンを作りました" } });
   const [kind, setKind] = useState("amount");
   const [problem, setProblem] = useState<string>();
   const [dates] = useState(() => ({ from: today(), to: today(30) }));

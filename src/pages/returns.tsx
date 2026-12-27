@@ -100,8 +100,8 @@ export function ReturnDetail({ item: r, order: o }: { item: Return; order: Selle
 
 function Answer({ kind, item, onClose }: { kind: "approve" | "reject"; item: Return; onClose: () => void }) {
   const shop = useShop();
-  const approve = useMutation(OrderService.method.approveReturn);
-  const reject = useMutation(OrderService.method.rejectReturn);
+  const approve = useMutation(OrderService.method.approveReturn, { meta: { done: "返品を認め、お客さまに知らせました" } });
+  const reject = useMutation(OrderService.method.rejectReturn, { meta: { done: "返品を断りました" } });
   const key = { shopId: shop.id, returnId: item.id };
   if (kind === "approve") {
     return (
@@ -121,7 +121,7 @@ const upTo = (n: bigint) => Array.from({ length: Number(n) + 1 }, (_, i) => Numb
 
 function Inspect({ item, order, onDone, onClose }: { item: Return; order: SellerOrder; onDone: () => void; onClose: () => void }) {
   const shop = useShop();
-  const inspect = useMutation(FulfillmentService.method.inspectReturn);
+  const inspect = useMutation(FulfillmentService.method.inspectReturn, { meta: { done: "検品の結果を登録しました" } });
   const [problem, setProblem] = useState<string>();
   const submit = (f: FormData) => {
     const lines = item.lines.map((l) => ({
