@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation } from "@connectrpc/connect-query";
 import { InventoryService, type Stock } from "@nakamise/contracts/inventory/v1/inventory_service";
-import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router";
 import { useShop } from "../app.tsx";
 import { movementLabels } from "../labels.ts";
 import { count, dateLabel, parseInteger } from "../shared/format.ts";
@@ -11,20 +11,33 @@ import { lowStock } from "./home.tsx";
 export function StockPage() {
   const shop = useShop();
   const [target, setTarget] = useState<{ stock: Stock; kind: "receive" | "count" }>();
-  const stocks = useInfiniteQuery(InventoryService.method.listStocks, { shopId: shop.id, pageToken: "" }, {
+  const [search] = useSearchParams();
+  const low = search.has("low");
+  const stocks = useInfiniteQuery(InventoryService.method.listStocks, { shopId: shop.id, pageSize: 100, pageToken: "" }, {
     pageParamKey: "pageToken", getNextPageParam: (last) => last.nextPageToken || undefined,
   });
+  // 少ない在庫は画面の側で選ぶので、全部を読み込む。
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = stocks;
+  useEffect(() => {
+    if (low && hasNextPage && !isFetchingNextPage) void fetchNextPage();
+  }, [low, hasNextPage, isFetchingNextPage, fetchNextPage]);
   return (
     <>
       <Head title="在庫" />
+      <nav className="tabs" aria-label="在庫で絞る">
+        <Link to="?" aria-current={low ? undefined : "page"}>すべて</Link>
+        <Link to="?low" aria-current={low ? "page" : undefined}>残り{String(lowStock)}点以下</Link>
+      </nav>
       <Loaded query={stocks}>
         {(d) => {
-          const list = d.pages.flatMap((p) => p.stocks);
+          const all = d.pages.flatMap((p) => p.stocks);
+          const list = low ? all.filter((s) => s.available <= lowStock) : all;
+          if (low && list.length === 0) return hasNextPage ? <p className="sub" role="status">読み込んでいます</p> : <Empty title="少なくなった在庫はありません" />;
           if (list.length === 0) return <Empty title="在庫はまだありません"><p>商品を登録すると、種類ごとの在庫がここに出ます。</p></Empty>;
           return (
             <>
               <table className="table">
-                <thead><tr><th>商品</th><th>管理番号</th><th className="num">実際の数</th><th className="num">注文で確保</th><th className="num">販売できる数</th><th><span className="hidden">操作</span></th></tr></thead>
+                <thead><tr><th>商品</th><th>管理番号</th><th className="num">実際の数</th><th className="num">注文で確保</th><th className="num">売れる数</th><th><span className="hidden">操作</span></th></tr></thead>
                 <tbody>
                   {list.map((s) => (
                     <tr key={s.skuId}>
@@ -32,11 +45,11 @@ export function StockPage() {
                       <td>{s.skuCode}</td>
                       <td className="num" data-label="実際の数">{count(s.onHand)}</td>
                       <td className="num" data-label="確保">{count(s.reserved)}</td>
-                      <td className={s.available <= lowStock ? "num low" : "num"} data-label="販売できる数">{count(s.available)}</td>
+                      <td className={s.available <= lowStock ? "num low" : "num"} data-label="売れる数">{count(s.available)}</td>
                       <td>
                         <div className="actions">
-                          <button className="button quiet small" onClick={() => setTarget({ stock: s, kind: "receive" })}>入荷</button>
-                          <button className="button quiet small" onClick={() => setTarget({ stock: s, kind: "count" })}>棚卸</button>
+                          <button className="button quiet small" onClick={() => setTarget({ stock: s, kind: "receive" })}>入荷を足す</button>
+                          <button className="button quiet small" onClick={() => setTarget({ stock: s, kind: "count" })}>数を直す</button>
                         </div>
                       </td>
                     </tr>
@@ -54,8 +67,8 @@ export function StockPage() {
 }
 
 function Adjust({ stock, kind, onClose }: { stock: Stock; kind: "receive" | "count"; onClose: () => void }) {
-  const receive = useMutation(InventoryService.method.receiveStock);
-  const recount = useMutation(InventoryService.method.countStock);
+  const receive = useMutation(InventoryService.method.receiveStock, { meta: { done: "在庫に足しました" } });
+  const recount = useMutation(InventoryService.method.countStock, { meta: { done: "在庫の数を直しました" } });
   const [key] = useState(() => crypto.randomUUID());
   const [problem, setProblem] = useState<string>();
   const active = kind === "receive" ? receive : recount;
@@ -71,8 +84,8 @@ function Adjust({ stock, kind, onClose }: { stock: Stock; kind: "receive" | "cou
     else recount.mutate({ ...common, counted: n }, { onSuccess: onClose });
   };
   return (
-    <Ask title={kind === "receive" ? "入荷を登録する" : "棚卸の結果を登録する"} action="登録する" pending={active.isPending} error={active.error} onClose={onClose} onSubmit={submit}>
-      <p><b>{stock.name}</b><br /><span className="sub">いまの実際の数は {count(stock.onHand)} です。</span></p>
+    <Ask title={kind === "receive" ? "入荷を足す" : "実際の数に直す"} action={kind === "receive" ? "在庫に足す" : "この数に直す"} pending={active.isPending} error={active.error} onClose={onClose} onSubmit={submit}>
+      <p><b>{stock.name}</b><br /><span className="sub">いまの記録は{count(stock.onHand)}点です。{kind === "receive" ? "入力した数を足します。" : "数え直した結果を入れてください（棚卸）。"}</span></p>
       <Field label={kind === "receive" ? "入荷した数" : "数えた数"} error={problem}>{(p) => <input {...p} name="quantity" inputMode="numeric" autoFocus />}</Field>
       <Field label="メモ" hint="任意">{(p) => <input {...p} name="note" maxLength={500} />}</Field>
     </Ask>

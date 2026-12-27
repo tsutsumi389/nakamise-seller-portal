@@ -9,7 +9,7 @@ import { Ask, Field, Head, text } from "../shared/ui.tsx";
 export function ReviewsPage() {
   const shop = useShop();
   const [target, setTarget] = useState<Review>();
-  const reply = useMutation(SupportService.method.replyReview);
+  const reply = useMutation(SupportService.method.replyReview, { meta: { done: "返事を載せました" } });
   return (
     <>
       <Head title="レビュー" />

@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery } from "@connectrpc/connect-query";
 import { CatalogService, type Product, ProductStatus, TaxCategory } from "@nakamise/contracts/catalog/v1/catalog_service";
+import { InventoryService } from "@nakamise/contracts/inventory/v1/inventory_service";
 import { ShopStatus } from "@nakamise/contracts/seller/v1/seller_service";
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -7,7 +8,8 @@ import { useShop } from "../app.tsx";
 import { productLabels, taxLabels } from "../labels.ts";
 import { type ProductForm, type SkuRow, toRequest, validate } from "../product-input.ts";
 import { yen } from "../shared/format.ts";
-import { Ask, Empty, Field, Head, Loaded, More, Problem, ProductImage, State } from "../shared/ui.tsx";
+import { Ask, Careful, Empty, Field, Head, Loaded, More, Next, Problem, ProductImage, Progress, State } from "../shared/ui.tsx";
+import { Unsaved } from "../shared/unsaved.tsx";
 
 const filters = [
   { status: ProductStatus.UNSPECIFIED, text: "すべて" },
@@ -70,7 +72,7 @@ export function ProductPage() {
 function NewProduct() {
   const shop = useShop();
   const navigate = useNavigate();
-  const create = useMutation(CatalogService.method.createProduct);
+  const create = useMutation(CatalogService.method.createProduct, { meta: { done: "下書きを保存しました" } });
   // 送り直しても二重に登録しないよう、画面を開いている間は同じ鍵を使う。
   const [key] = useState(() => crypto.randomUUID());
   return (
@@ -84,23 +86,37 @@ function NewProduct() {
   );
 }
 
-const next: Partial<Record<ProductStatus, string>> = {
-  [ProductStatus.DRAFT]: "内容を確かめて、審査に出してください。承認されると公開します。",
-  [ProductStatus.IN_REVIEW]: "運営が確かめています。承認されると公開します。",
+const about: Partial<Record<ProductStatus, string>> = {
+  [ProductStatus.IN_REVIEW]: "運営が確かめています。承認されると公開します。待つ間に、在庫を入れておけます。",
   [ProductStatus.PUBLISHED]: "お客さまに公開しています。保存した変更は、すぐに画面に出ます。",
   [ProductStatus.STOPPED]: "運営が販売を止めています。",
   [ProductStatus.ARCHIVED]: "販売を終えた商品です。",
 };
 
+const stages = [ProductStatus.DRAFT, ProductStatus.IN_REVIEW, ProductStatus.PUBLISHED];
+
+/** 公開しても在庫がなければ買えないので、入れ忘れを知らせる。 */
+function NoStock({ product: p }: { product: Product }) {
+  const active = p.skus.filter((s) => s.active).map((s) => s.id);
+  const found = useQuery(InventoryService.method.batchGetAvailability, { skuIds: active }, { enabled: active.length > 0 });
+  if (!found.data || found.data.availabilities.some((a) => a.available > 0n)) return null;
+  return (
+    <Next title="在庫を入れる" actions={<Link className="button" to={`/shops/${p.shopId}/stock`}>在庫の画面を開く</Link>}>
+      <p className="sub">公開していますが、在庫がないため売り切れと表示しています。</p>
+    </Next>
+  );
+}
+
 function ExistingProduct({ id }: { id: string }) {
   const shop = useShop();
   const key = { shopId: shop.id, productId: id };
   const product = useQuery(CatalogService.method.getProduct, key);
-  const update = useMutation(CatalogService.method.updateProduct);
-  const submit = useMutation(CatalogService.method.submitProduct);
-  const unpublish = useMutation(CatalogService.method.unpublishProduct);
-  const archive = useMutation(CatalogService.method.archiveProduct);
+  const update = useMutation(CatalogService.method.updateProduct, { meta: { done: "変更を保存しました" } });
+  const submit = useMutation(CatalogService.method.submitProduct, { meta: { done: "審査に出しました" } });
+  const unpublish = useMutation(CatalogService.method.unpublishProduct, { meta: { done: "下書きに戻しました" } });
+  const archive = useMutation(CatalogService.method.archiveProduct, { meta: { done: "販売を終えました" } });
   const [asking, setAsking] = useState(false);
+  const [dirty, setDirty] = useState(false);
   return (
     <Loaded query={product}>
       {({ product: p }) => {
@@ -112,21 +128,26 @@ function ExistingProduct({ id }: { id: string }) {
           <>
             <Head title={p.content?.name} back={{ to: `/shops/${shop.id}/products`, text: "商品の一覧" }}>
               <State label={productLabels[p.status]} />
-              {draft && <button className="button" disabled={pending} onClick={() => submit.mutate(key)}>審査に出す</button>}
               {(p.status === ProductStatus.IN_REVIEW || p.status === ProductStatus.PUBLISHED) && <button className="button quiet" disabled={pending} onClick={() => unpublish.mutate(key)}>{p.status === ProductStatus.PUBLISHED ? "公開をやめる" : "審査を取り下げる"}</button>}
             </Head>
             <div className="stack">
-              <p className={p.statusReason ? "notice warn" : "notice"}>{p.statusReason && <>運営から: {p.statusReason}<br /></>}{next[p.status]}</p>
+              {stages.includes(p.status) && <Progress label="公開までの進み具合" steps={["下書き", "審査", "公開"]} at={stages.indexOf(p.status)} />}
+              {p.statusReason && <p className="notice warn">運営から: {p.statusReason}</p>}
+              {draft && (
+                <Next title={p.statusReason ? "内容を直して、もう一度審査に出す" : "内容を確かめて、審査に出す"} actions={<button className="button" disabled={pending || dirty || update.isError} onClick={() => submit.mutate(key)}>審査に出す</button>}>
+                  <p className="sub">{dirty || update.isError ? "先に、下の変更を保存してください。" : "運営が確かめ、承認すると公開します。"}</p>
+                </Next>
+              )}
+              {about[p.status] && <p className="notice">{about[p.status]}</p>}
+              {p.status === ProductStatus.PUBLISHED && <NoStock product={p} />}
               <Problem error={submit.error ?? unpublish.error} />
               {editable ? (
                 <Editor
-                  key={update.data?.product?.skus.map((s) => s.id).join()} product={update.data?.product ?? p} action="変更を保存する" saved={update.isSuccess} pending={pending} error={update.error}
+                  key={update.data?.product?.skus.map((s) => s.id).join()} product={update.data?.product ?? p} action="変更を保存する" onDirty={setDirty} pending={pending} error={update.error}
                   onSave={(form) => update.mutate({ ...key, ...toRequest(form) })}
                 />
               ) : <Summary product={p} />}
-              {p.status !== ProductStatus.ARCHIVED && (
-                <div><button className="button danger small" onClick={() => setAsking(true)}>この商品の販売を終える</button></div>
-              )}
+              {p.status !== ProductStatus.ARCHIVED && <Careful items={[{ text: "お客さまの画面から消え、元に戻せません。", action: "この商品の販売を終える", onClick: () => setAsking(true) }]} />}
             </div>
             {asking && (
               <Ask title="販売を終えますか？" action="販売を終える" danger pending={archive.isPending} error={archive.error} onClose={() => { setAsking(false); archive.reset(); }}
@@ -167,19 +188,24 @@ const initial = (p: Product | undefined): ProductForm => ({
   skus: p ? p.skus.filter((s) => s.active).map((s) => ({ key: s.id, id: s.id, code: s.code, name: s.name, price: String(s.priceYen) })) : [emptySku()],
 });
 
-type EditorProps = { product?: Product; action: string; saved?: boolean; pending: boolean; error: unknown; onSave: (f: ProductForm) => void };
+type EditorProps = { product?: Product; action: string; onDirty?: (dirty: boolean) => void; pending: boolean; error: unknown; onSave: (f: ProductForm) => void };
 
-function Editor({ product, action, saved, pending, error, onSave }: EditorProps) {
+function Editor({ product, action, onDirty, pending, error, onSave }: EditorProps) {
   const categories = useQuery(CatalogService.method.listCategories, {});
   const [form, setForm] = useState(() => initial(product));
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [dirty, setDirty] = useState(false);
+  const [dirty, change] = useState(false);
+  const setDirty = (v: boolean) => { change(v); onDirty?.(v); };
   const set = (change: Partial<ProductForm>) => { setForm({ ...form, ...change }); setDirty(true); };
   const setSku = (key: string, change: Partial<SkuRow>) => set({ skus: form.skus.map((s) => (s.key === key ? { ...s, ...change } : s)) });
   const save = () => {
     const found = validate(form);
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) {
+      // 間違いのある最初の欄へ移る。
+      requestAnimationFrame(() => document.querySelector<HTMLElement>(".form [aria-invalid]")?.focus());
+      return;
+    }
     setDirty(false);
     onSave(form);
   };
@@ -238,11 +264,14 @@ function Editor({ product, action, saved, pending, error, onSave }: EditorProps)
       </fieldset>
       {Object.keys(errors).length > 0 && <p className="error" role="alert">入力を確かめてください。</p>}
       <Problem error={error} />
-      <div className="actions">
-        <button className="button" disabled={pending}>{action}</button>
-        {saved && !dirty && !pending && <span className="sub" role="status">保存しました</span>}
-        {dirty && product && <span className="sub">保存していない変更があります</span>}
-      </div>
+      {/* 保存に失敗したときも、入力はまだ保存されていない。 */}
+      <Unsaved when={dirty || (!!error && !pending)} />
+      {(dirty || pending || !!error || !product) && (
+        <div className="savebar">
+          <button className="button" disabled={pending}>{action}</button>
+          <span className="sub">{product ? "保存していない変更があります" : "後から直せます。審査に出すまで、お客さまには見えません。"}</span>
+        </div>
+      )}
     </form>
   );
 }
