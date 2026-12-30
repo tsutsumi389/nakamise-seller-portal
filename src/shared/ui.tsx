@@ -177,6 +177,7 @@ export function Account({ name, email }: { name: string; email: string }) {
     <div className="who">
       <span><b>{name}</b><br /><span className="sub">{email}</span></span>
       <button className="button quiet small" onClick={() => void logout()}>ログアウト</button>
+      <button className="button quiet small" onClick={() => void logout({ everywhere: true })}>すべての端末からログアウト</button>
     </div>
   );
 }

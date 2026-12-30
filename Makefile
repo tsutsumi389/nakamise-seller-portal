@@ -1,7 +1,7 @@
 .PHONY: check secrets image
 
 check:
-	npm ci --no-audit --no-fund
+	npm ci --ignore-scripts --no-audit --no-fund
 	npm run check
 	@test -z "$$(gofmt -l cmd)" || (gofmt -l cmd && exit 1)
 	go vet ./cmd/...
