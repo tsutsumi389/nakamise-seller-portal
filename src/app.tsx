@@ -8,6 +8,7 @@ import { createBrowserRouter, Link, Navigate, Outlet, useNavigate, useOutletCont
 import { AnalyticsPage } from "./pages/analytics.tsx";
 import { ApplyPage } from "./pages/apply.tsx";
 import { CouponsPage } from "./pages/coupons.tsx";
+import { CustomersPage } from "./pages/customers.tsx";
 import { HomePage } from "./pages/home.tsx";
 import { InvoicePage } from "./pages/invoice.tsx";
 import { MessagePage, MessagesPage } from "./pages/messages.tsx";
@@ -69,6 +70,7 @@ const menuOf = (base: string, waiting: Waiting): MenuGroup[] => [
   ] },
   { title: "お店", items: [
     { to: `${base}/analytics`, text: "分析", icon: "chart" },
+    { to: `${base}/customers`, text: "お客さま", icon: "people" },
     { to: `${base}/payouts`, text: "売上と入金", icon: "money" },
     { to: `${base}/settings`, text: "店舗の設定", icon: "shop" },
   ] },
@@ -173,6 +175,7 @@ export const router = createBrowserRouter([
           { path: "reviews", Component: ReviewsPage },
           { path: "coupons", Component: CouponsPage },
           { path: "analytics", Component: AnalyticsPage },
+          { path: "customers", Component: CustomersPage },
           { path: "returns", Component: ReturnsPage },
           { path: "products", Component: ProductsPage },
           { path: "products/:productId", Component: ProductPage },

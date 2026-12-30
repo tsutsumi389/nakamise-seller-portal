@@ -21,3 +21,20 @@
 .inspect { display: grid; grid-template-columns: 1fr 1fr; gap: 12px var(--gap-m); margin: 0; padding: 0; border: 0; }
 .inspect legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
 .order-top { display: grid; gap: var(--gap-l); margin-bottom: var(--gap-l); }
+
+/* お客さまの集計 */
+.lead { margin-bottom: var(--gap-s); }
+.below { margin-top: var(--gap-m); }
+.block { display: block; }
+.meter-cell { width: 28%; }
+.meter { display: block; height: 8px; margin-bottom: 6px; border-radius: 0 4px 4px 0; background: var(--soft); }
+.meter i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--ink); }
+.heat { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; font-size: var(--text-s); font-variant-numeric: tabular-nums; }
+.heat th { color: var(--mute); font-weight: 400; text-align: left; white-space: nowrap; }
+.heat tr > :first-child { width: 2em; }
+.heat td { height: 36px; border-radius: 4px; background: color-mix(in srgb, var(--ink) var(--depth), var(--soft)); text-align: center; }
+.heat td[data-deep] { color: var(--ground); }
+@media (max-width: 860px) {
+  .meter-cell { grid-column: 1 / -1; width: auto; }
+  .heat { font-size: 0.75rem; }
+}
