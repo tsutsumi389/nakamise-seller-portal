@@ -47,7 +47,7 @@ export function OrdersPage() {
   });
   return (
     <>
-      <Head title="注文" />
+      <Head title="注文"><Link className="button quiet" to="csv">CSV</Link></Head>
       <nav className="tabs" aria-label="状態で絞る">
         {filters.map((f) => <Link key={f.status} to={f.status ? `?status=${f.status}` : "?"} aria-current={status === f.status ? "page" : undefined}>{f.text}</Link>)}
       </nav>

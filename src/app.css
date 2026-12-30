@@ -54,3 +54,13 @@
   .meter-cell { grid-column: 1 / -1; width: auto; }
   .heat { font-size: 0.75rem; }
 }
+
+/* CSV */
+.csv-file input { padding-block: 9px; }
+.csv-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.csv-list li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 2px var(--gap-m); padding-block: 10px; border-top: 1px solid var(--line); }
+.csv-list span { white-space: pre-line; overflow-wrap: anywhere; }
+.csv-run progress { width: 100%; accent-color: var(--ink); }
+@media (max-width: 860px) {
+  .csv-list li { grid-template-columns: minmax(0, 1fr); }
+}

@@ -34,7 +34,7 @@ export function ProductsPage() {
   });
   return (
     <>
-      <Head title="商品"><Link className="button" to="new">商品を登録する</Link></Head>
+      <Head title="商品"><Link className="button quiet" to="csv">CSV</Link><Link className="button" to="new">商品を登録する</Link></Head>
       <nav className="tabs" aria-label="状態で絞る">
         {filters.map((f) => <Link key={f.status} to={f.status ? `?status=${f.status}` : "?"} aria-current={status === f.status ? "page" : undefined}>{f.text}</Link>)}
       </nav>

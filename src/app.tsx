@@ -8,6 +8,7 @@ import { createBrowserRouter, Link, Navigate, Outlet, useNavigate, useOutletCont
 import { AnalyticsPage } from "./pages/analytics.tsx";
 import { ApplyPage } from "./pages/apply.tsx";
 import { CouponsPage } from "./pages/coupons.tsx";
+import { OrdersCsvPage, ProductsCsvPage, StockCsvPage } from "./pages/csv.tsx";
 import { CustomersPage } from "./pages/customers.tsx";
 import { HomePage } from "./pages/home.tsx";
 import { InvoicePage } from "./pages/invoice.tsx";
@@ -165,6 +166,7 @@ export const router = createBrowserRouter([
         Component: ShopLayout,
         children: [
           { index: true, Component: HomePage },
+          { path: "orders/csv", Component: OrdersCsvPage },
           { path: "orders", Component: OrdersPage },
           { path: "orders/:orderId", Component: OrderPage },
           { path: "orders/:orderId/invoice", Component: InvoicePage },
@@ -177,8 +179,10 @@ export const router = createBrowserRouter([
           { path: "analytics", Component: AnalyticsPage },
           { path: "customers", Component: CustomersPage },
           { path: "returns", Component: ReturnsPage },
+          { path: "products/csv", Component: ProductsCsvPage },
           { path: "products", Component: ProductsPage },
           { path: "products/:productId", Component: ProductPage },
+          { path: "stock/csv", Component: StockCsvPage },
           { path: "stock", Component: StockPage },
           { path: "stock/:skuId", Component: MovementsPage },
           { path: "settings", Component: SettingsPage },
