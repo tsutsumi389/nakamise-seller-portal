@@ -11,10 +11,20 @@
 .photo-inputs { display: grid; gap: 10px; }
 .photo-input { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; }
 .banner { margin-bottom: var(--gap-l); }
+.late { color: var(--brand-deep); }
+.pairs dt.keep { min-width: max-content; }
+.areas summary { min-height: 44px; padding-block: 8px; font-weight: 700; cursor: pointer; }
+.areas .fields { margin-top: var(--gap-m); }
+.choices, .periods { margin: 0; padding: 0; border: 0; }
+.choices legend, .periods legend { padding: 0; margin-bottom: 6px; font-size: var(--text-s); font-weight: 700; }
+.choices label { margin-right: 20px; }
+.periods div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.periods input { width: auto; }
 .low { color: var(--brand-deep); font-weight: 700; }
 @media (max-width: 860px) {
   .side:not([data-open]) .shop-switch { flex: 0 1 auto; padding: 0; }
   .sku { grid-template-columns: 1fr 1fr; }
+  .table td[data-label]:empty { display: none; }
 }
 .return-actions { margin-top: var(--gap-m); }
 .pairs dt .image { width: 48px; }
