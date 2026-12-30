@@ -163,6 +163,13 @@ fieldset.panel > legend + * { clear: both; }
 .figures dt { font-size: var(--text-s); }
 .figures strong { display: block; font-size: 1.75rem; line-height: 1.4; font-feature-settings: "palt"; }
 
+/* お客さまが選んだこと */
+.answers { display: grid; gap: 8px; margin-top: 10px; font-size: var(--text-s); }
+.answers dl { margin: 0; padding: 10px 14px; border-radius: var(--round-s); background: var(--soft); }
+.answers dl div { display: grid; grid-template-columns: 8em minmax(0, 1fr); gap: 12px; }
+.answers dt { color: var(--mute); }
+.answers dd { margin: 0; overflow-wrap: anywhere; }
+
 /* 入力 */
 .form { display: grid; gap: var(--gap-l); max-width: 760px; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 20px var(--gap-m); }

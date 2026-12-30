@@ -31,14 +31,14 @@ export function InvoicePage() {
                     {v.lines.map((l) => (
                       <tr key={l.skuId}>
                         <td><b>{l.productName}{l.taxCategory === TaxCategory.REDUCED && " ※"}</b><br /><span className="sub">{l.skuName}</span></td>
-                        <td className="num" data-label="単価">{yen(l.unitPriceYen)}</td>
+                        <td className="num" data-label="単価">{yen(l.unitPriceYen)}{l.optionsYen > 0n && <span className="sub"> 追加の料金 {yen(l.optionsYen)}</span>}</td>
                         <td className="num" data-label="数量">{count(l.quantity)}</td>
                         <td className="num" data-label="小計">{yen(l.amountYen)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                {v.lines.some((l) => l.taxCategory === TaxCategory.REDUCED) && <p className="sub">※は軽減税率の対象です。</p>}
+                {v.lines.some((l) => l.taxCategory === TaxCategory.REDUCED) && <p className="sub">※は軽減税率の対象です。{v.lines.some((l) => l.optionsYen > 0n) && "追加の料金は、標準税率の対象です。"}</p>}
               </section>
               {v.credits.map((c) => (
                 <section className="panel" key={c.number}>

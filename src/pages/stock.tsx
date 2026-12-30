@@ -23,7 +23,7 @@ export function StockPage() {
   }, [low, hasNextPage, isFetchingNextPage, fetchNextPage]);
   return (
     <>
-      <Head title="在庫" />
+      <Head title="在庫"><Link className="button quiet" to="csv">CSV</Link></Head>
       <nav className="tabs" aria-label="在庫で絞る">
         <Link to="?" aria-current={low ? undefined : "page"}>すべて</Link>
         <Link to="?low" aria-current={low ? "page" : undefined}>残り{String(lowStock)}点以下</Link>

@@ -7,14 +7,30 @@
 .sku { display: grid; grid-template-columns: 1.1fr 1.4fr 1fr auto; gap: 12px; align-items: start; }
 .sku > button { margin-top: 30px; }
 .sku + .sku { padding-top: 12px; border-top: 1px solid var(--line); }
+.options { display: grid; gap: var(--gap-m); }
+.option { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--line); border-radius: var(--round-m); }
+.option > header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 16px; align-items: end; }
+.option .choice { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.option .choice > button { margin-top: 30px; }
+.templates { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .taxes { display: flex; flex-wrap: wrap; gap: 4px var(--gap-l); }
 .photo-inputs { display: grid; gap: 10px; }
 .photo-input { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; }
 .banner { margin-bottom: var(--gap-l); }
+.late { color: var(--brand-deep); }
+.pairs dt.keep { min-width: max-content; }
+.areas summary { min-height: 44px; padding-block: 8px; font-weight: 700; cursor: pointer; }
+.areas .fields { margin-top: var(--gap-m); }
+.choices, .periods { margin: 0; padding: 0; border: 0; }
+.choices legend, .periods legend { padding: 0; margin-bottom: 6px; font-size: var(--text-s); font-weight: 700; }
+.choices label { margin-right: 20px; }
+.periods div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.periods input { width: auto; }
 .low { color: var(--brand-deep); font-weight: 700; }
 @media (max-width: 860px) {
   .side:not([data-open]) .shop-switch { flex: 0 1 auto; padding: 0; }
   .sku { grid-template-columns: 1fr 1fr; }
+  .table td[data-label]:empty { display: none; }
 }
 .return-actions { margin-top: var(--gap-m); }
 .pairs dt .image { width: 48px; }
@@ -37,4 +53,14 @@
 @media (max-width: 860px) {
   .meter-cell { grid-column: 1 / -1; width: auto; }
   .heat { font-size: 0.75rem; }
+}
+
+/* CSV */
+.csv-file input { padding-block: 9px; }
+.csv-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.csv-list li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 2px var(--gap-m); padding-block: 10px; border-top: 1px solid var(--line); }
+.csv-list span { white-space: pre-line; overflow-wrap: anywhere; }
+.csv-run progress { width: 100%; accent-color: var(--ink); }
+@media (max-width: 860px) {
+  .csv-list li { grid-template-columns: minmax(0, 1fr); }
 }

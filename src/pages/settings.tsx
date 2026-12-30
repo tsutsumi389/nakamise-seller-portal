@@ -2,42 +2,22 @@ import { useMutation } from "@connectrpc/connect-query";
 import { SellerService, ShopStatus } from "@nakamise/contracts/seller/v1/seller_service";
 import { useState } from "react";
 import { useShop } from "../app.tsx";
-import { parseInteger, percent } from "../shared/format.ts";
+import { percent } from "../shared/format.ts";
 import { Ask, Careful, Field, Head, Problem, text } from "../shared/ui.tsx";
 import { ProfileForm } from "./profile-form.tsx";
+import { FeeForm, ScheduleForm } from "./shipping-settings.tsx";
 
 export function SettingsPage() {
   const shop = useShop();
   const profile = useMutation(SellerService.method.updateShopProfile, { meta: { done: "店舗の情報を保存しました" } });
-  const shipping = useMutation(SellerService.method.setShippingRule, { meta: { done: "送料を保存しました" } });
   const resume = useMutation(SellerService.method.resumeShop, { meta: { done: "営業を再開しました" } });
-  const [problem, setProblem] = useState<string>();
   const [asking, setAsking] = useState<"suspend" | "close">();
   const closed = shop.status === ShopStatus.CLOSED;
-  const saveShipping = (f: FormData) => {
-    const flatFeeYen = parseInteger(text(f, "fee"));
-    const freeThresholdYen = parseInteger(text(f, "free") || "0");
-    if (flatFeeYen === undefined || freeThresholdYen === undefined) return setProblem("0以上の整数を入力してください");
-    setProblem(undefined);
-    shipping.mutate({ shopId: shop.id, shippingRule: { flatFeeYen, freeThresholdYen } });
-  };
   return (
     <div className="stack">
       <Head title="店舗の設定" />
-      <form className="form" onSubmit={(e) => { e.preventDefault(); saveShipping(new FormData(e.currentTarget)); }}>
-        <fieldset className="panel" disabled={closed || shipping.isPending}>
-          <legend>送料</legend>
-          <div className="fields">
-            <Field label="送料（税込、円）" hint="0なら送料無料">{(f) => <input {...f} name="fee" inputMode="numeric" defaultValue={String(shop.shippingRule?.flatFeeYen ?? 0n)} />}</Field>
-            <Field label="送料無料になる額（税込、円）" hint="任意">{(f) => <input {...f} name="free" inputMode="numeric" defaultValue={shop.shippingRule?.freeThresholdYen ? String(shop.shippingRule.freeThresholdYen) : ""} />}</Field>
-            <div className="actions wide">
-              <button className="button">送料を保存する</button>
-              {problem && <span className="error" role="alert">{problem}</span>}
-              <Problem error={shipping.error} />
-            </div>
-          </div>
-        </fieldset>
-      </form>
+      <FeeForm closed={closed} />
+      <ScheduleForm closed={closed} />
       <ProfileForm profile={shop.profile} pending={closed || profile.isPending} error={profile.error} onSubmit={(p) => profile.mutate({ shopId: shop.id, profile: p })}>
         <button className="button" disabled={closed || profile.isPending}>店舗の情報を保存する</button>
       </ProfileForm>

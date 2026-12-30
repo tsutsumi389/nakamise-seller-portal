@@ -8,7 +8,7 @@ import { useShop } from "../app.tsx";
 import { orderLabel } from "../labels.ts";
 import { dateLabel, yen } from "../shared/format.ts";
 import { Head, Icon, Loaded, State } from "../shared/ui.tsx";
-import { OrderLink } from "./orders.tsx";
+import { OrderLink, ShipBy } from "./orders.tsx";
 
 const pageSize = 100;
 export const lowStock = 5n;
@@ -66,12 +66,13 @@ export function HomePage() {
           <Loaded query={orders}>
             {(d) => (
               <table className="table">
-                <thead><tr><th>商品</th><th>注文日時</th><th className="num">金額</th><th>状態</th></tr></thead>
+                <thead><tr><th>商品</th><th>注文日時</th><th>発送の期限</th><th className="num">金額</th><th>状態</th></tr></thead>
                 <tbody>
                   {d.orders.slice(0, 5).map((o) => o.sellerOrder && (
                     <tr key={o.sellerOrder.id}>
                       <td><OrderLink order={o.sellerOrder} to={`${base}/orders/${o.sellerOrder.id}`} /></td>
                       <td>{dateLabel(o.placedAt)}</td>
+                      <td data-label="発送の期限"><ShipBy order={o.sellerOrder} /></td>
                       <td className="num">{yen(o.sellerOrder.totalYen)}</td>
                       <td><State label={orderLabel(o.sellerOrder)} /></td>
                     </tr>
@@ -101,6 +102,7 @@ function Setup() {
     { done: has(ProductStatus.IN_REVIEW, ProductStatus.PUBLISHED), to: draft ? `${base}/products/${draft.id}` : `${base}/products`, text: "審査に出す", hint: "運営が確かめ、承認すると公開します" },
     { done: stocks.data.stocks.some((s) => s.onHand > 0n), to: `${base}/stock`, text: "在庫を入れる", hint: "「入荷を足す」で、売れる数を入れます" },
     { done: !!shop.shippingRule && shop.shippingRule.flatFeeYen > 0n, to: `${base}/settings`, text: "送料を決める", hint: "決めなければ送料無料になります" },
+    { done: !!shop.shippingSchedule?.leadDays, to: `${base}/settings`, text: "発送までの日数を決める", hint: "お客さまに、いつまでに発送するかを見せます" },
   ];
   return (
     <section className="stack">

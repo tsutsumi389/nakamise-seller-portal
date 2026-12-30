@@ -6,7 +6,9 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { useShop } from "../app.tsx";
 import { chargedYen, orderLabel, returnLabels } from "../labels.ts";
 import { count, dateLabel, yen } from "../shared/format.ts";
+import { Customizations } from "../shared/options.tsx";
 import { Ask, Careful, Empty, Field, Head, Loaded, More, ProductImage, Progress, State, text } from "../shared/ui.tsx";
+import { shipByLabel, todayInJapan } from "../shipping-input.ts";
 import { ReturnDetail } from "./returns.tsx";
 import { ShippingNext, ShippingPanel } from "./shipping.tsx";
 
@@ -26,6 +28,14 @@ export const OrderLink = ({ order: o, to }: { order: SellerOrder; to: string }) 
   <span className="with-image"><ProductImage src={o.lines[0]?.imageUrl} name={summary(o)} /><Link className="row" to={to}>{summary(o)}</Link></span>
 );
 
+/** お客さまに約束した発送の期限。発送を待つ注文だけに出し、過ぎたら目立たせる。 */
+export function ShipBy({ order: o }: { order: SellerOrder }) {
+  if (!o.shipBy || ![SellerOrderStatus.CONFIRMED, SellerOrderStatus.PREPARING].includes(o.status)) return null;
+  const today = todayInJapan();
+  if (o.shipBy > today) return shipByLabel(o.shipBy);
+  return <b className="late">{shipByLabel(o.shipBy)}{o.shipBy < today ? " 過ぎています" : " 今日"}</b>;
+}
+
 const stages = [SellerOrderStatus.CONFIRMED, SellerOrderStatus.PREPARING, SellerOrderStatus.SHIPPED, SellerOrderStatus.DELIVERED];
 
 export function OrdersPage() {
@@ -37,7 +47,7 @@ export function OrdersPage() {
   });
   return (
     <>
-      <Head title="注文" />
+      <Head title="注文"><Link className="button quiet" to="csv">CSV</Link></Head>
       <nav className="tabs" aria-label="状態で絞る">
         {filters.map((f) => <Link key={f.status} to={f.status ? `?status=${f.status}` : "?"} aria-current={status === f.status ? "page" : undefined}>{f.text}</Link>)}
       </nav>
@@ -48,13 +58,14 @@ export function OrdersPage() {
           return (
             <>
               <table className="table">
-                <thead><tr><th>商品</th><th>注文番号</th><th>注文日時</th><th className="num">金額</th><th>状態</th></tr></thead>
+                <thead><tr><th>商品</th><th>注文番号</th><th>注文日時</th><th>発送の期限</th><th className="num">金額</th><th>状態</th></tr></thead>
                 <tbody>
                   {list.map((o) => o.sellerOrder && (
                     <tr key={o.sellerOrder.id}>
                       <td><OrderLink order={o.sellerOrder} to={o.sellerOrder.id} /></td>
                       <td data-label="注文番号">{o.orderNumber}</td>
                       <td>{dateLabel(o.placedAt)}</td>
+                      <td data-label="発送の期限"><ShipBy order={o.sellerOrder} /></td>
                       <td className="num">{yen(o.sellerOrder.totalYen)}</td>
                       <td><State label={orderLabel(o.sellerOrder)} /></td>
                     </tr>
@@ -131,7 +142,7 @@ export function OrderPage() {
                     <tbody>
                       {s.lines.map((l) => (
                         <tr key={l.skuId}>
-                          <td><span className="with-image"><ProductImage src={l.imageUrl} name={l.productName} /><span><b>{l.productName}</b><br /><span className="sub">{l.skuName}</span></span></span></td>
+                          <td><span className="with-image"><ProductImage src={l.imageUrl} name={l.productName} /><span><b>{l.productName}</b><br /><span className="sub">{l.skuName}</span></span></span><Customizations line={l} /></td>
                           <td className="num" data-label="単価">{yen(l.unitPriceYen)}</td>
                           <td className="num" data-label="数量">{count(l.quantity)}</td>
                           <td className="num" data-label="小計">{yen(l.amountYen)}</td>
@@ -162,6 +173,7 @@ export function OrderPage() {
                   {s.mallDiscountYen + s.points > 0n && <div><dt>うちモールの負担</dt><dd>{yen(s.mallDiscountYen + s.points)}<br /><span className="sub">クーポンとポイント</span></dd></div>}
                   {s.refundedYen > 0n && <div><dt>返金した額</dt><dd>{yen(s.refundedYen)}</dd></div>}
                   <div><dt>注文日時</dt><dd>{dateLabel(o.placedAt)}</dd></div>
+                  {s.shipBy && <div><dt className="keep">発送の期限</dt><dd>{cancelable ? <ShipBy order={s} /> : shipByLabel(s.shipBy)}</dd></div>}
                 </dl>
                 {[SellerOrderStatus.SHIPPED, SellerOrderStatus.DELIVERED].includes(s.status) && <p className="return-actions"><Link to="invoice">請求書の控えを見る</Link></p>}
               </aside>
