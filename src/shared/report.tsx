@@ -5,14 +5,14 @@ import { count, yen } from "./format.ts";
 import { niceMax, periodOf, periods } from "./period.ts";
 import { Empty, Figures } from "./ui.tsx";
 
-/** 期間を選ぶタブと、選んだ期間。期間は画面のURLの ?period= に入れる。 */
+/** 期間を選ぶタブと、選んだ期間。期間は画面のURLの ?period= に入れ、ほかの値は残す。 */
 export function usePeriod() {
   const [search, setSearch] = useSearchParams();
   const [now] = useState(() => new Date());
   const id = periods.find((p) => p.id === search.get("period"))?.id ?? "30";
   const tabs = (
     <div className="tabs" role="group" aria-label="期間">
-      {periods.map((p) => <button key={p.id} type="button" aria-pressed={p.id === id} onClick={() => setSearch({ period: p.id }, { replace: true })}>{p.text}</button>)}
+      {periods.map((p) => <button key={p.id} type="button" aria-pressed={p.id === id} onClick={() => setSearch((s) => { s.set("period", p.id); return s; }, { replace: true })}>{p.text}</button>)}
     </div>
   );
   return { period: periodOf(id, now), tabs };
