@@ -7,6 +7,12 @@
 .sku { display: grid; grid-template-columns: 1.1fr 1.4fr 1fr auto; gap: 12px; align-items: start; }
 .sku > button { margin-top: 30px; }
 .sku + .sku { padding-top: 12px; border-top: 1px solid var(--line); }
+.options { display: grid; gap: var(--gap-m); }
+.option { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--line); border-radius: var(--round-m); }
+.option > header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 16px; align-items: end; }
+.option .choice { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.option .choice > button { margin-top: 30px; }
+.templates { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .taxes { display: flex; flex-wrap: wrap; gap: 4px var(--gap-l); }
 .photo-inputs { display: grid; gap: 10px; }
 .photo-input { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; }

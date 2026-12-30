@@ -6,6 +6,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { useShop } from "../app.tsx";
 import { chargedYen, orderLabel, returnLabels } from "../labels.ts";
 import { count, dateLabel, yen } from "../shared/format.ts";
+import { Customizations } from "../shared/options.tsx";
 import { Ask, Careful, Empty, Field, Head, Loaded, More, ProductImage, Progress, State, text } from "../shared/ui.tsx";
 import { shipByLabel, todayInJapan } from "../shipping-input.ts";
 import { ReturnDetail } from "./returns.tsx";
@@ -141,7 +142,7 @@ export function OrderPage() {
                     <tbody>
                       {s.lines.map((l) => (
                         <tr key={l.skuId}>
-                          <td><span className="with-image"><ProductImage src={l.imageUrl} name={l.productName} /><span><b>{l.productName}</b><br /><span className="sub">{l.skuName}</span></span></span></td>
+                          <td><span className="with-image"><ProductImage src={l.imageUrl} name={l.productName} /><span><b>{l.productName}</b><br /><span className="sub">{l.skuName}</span></span></span><Customizations line={l} /></td>
                           <td className="num" data-label="単価">{yen(l.unitPriceYen)}</td>
                           <td className="num" data-label="数量">{count(l.quantity)}</td>
                           <td className="num" data-label="小計">{yen(l.amountYen)}</td>

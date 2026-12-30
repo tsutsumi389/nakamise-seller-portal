@@ -6,10 +6,12 @@ import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useShop } from "../app.tsx";
 import { productLabels, taxLabels } from "../labels.ts";
-import { type ProductForm, type SkuRow, toRequest, validate } from "../product-input.ts";
+import { optionRows, type ProductForm, type SkuRow, toRequest, validate } from "../product-input.ts";
 import { yen } from "../shared/format.ts";
 import { Ask, Careful, Empty, Field, Head, Loaded, More, Next, Problem, ProductImage, Progress, State } from "../shared/ui.tsx";
+import { OptionList } from "../shared/options.tsx";
 import { Unsaved } from "../shared/unsaved.tsx";
+import { OptionEditor } from "./option-editor.tsx";
 
 const filters = [
   { status: ProductStatus.UNSPECIFIED, text: "すべて" },
@@ -176,6 +178,7 @@ function Summary({ product: p }: { product: Product }) {
         <thead><tr><th>種類</th><th>管理番号</th><th className="num">価格（税込）</th></tr></thead>
         <tbody>{p.skus.filter((s) => s.active).map((s) => <tr key={s.id}><td>{s.name || "（呼び名なし）"}</td><td>{s.code}</td><td className="num">{yen(s.priceYen)}</td></tr>)}</tbody>
       </table>
+      {!!p.content?.options.length && <OptionList options={p.content.options} />}
     </section>
   );
 }
@@ -186,6 +189,7 @@ const initial = (p: Product | undefined): ProductForm => ({
   name: p?.content?.name ?? "", description: p?.content?.description ?? "", categoryId: p?.content?.categoryId ?? "",
   tax: p?.content?.taxCategory ?? TaxCategory.STANDARD, images: p?.content?.imageUrls.length ? p.content.imageUrls : [""],
   skus: p ? p.skus.filter((s) => s.active).map((s) => ({ key: s.id, id: s.id, code: s.code, name: s.name, price: String(s.priceYen) })) : [emptySku()],
+  options: optionRows(p?.content?.options ?? []),
 });
 
 type EditorProps = { product?: Product; action: string; onDirty?: (dirty: boolean) => void; pending: boolean; error: unknown; onSave: (f: ProductForm) => void };
@@ -262,6 +266,7 @@ function Editor({ product, action, onDirty, pending, error, onSave }: EditorProp
           {form.skus.length < 100 && <div><button type="button" className="button quiet small" onClick={() => set({ skus: [...form.skus, emptySku()] })}>種類を足す</button></div>}
         </div>
       </fieldset>
+      <OptionEditor options={form.options} errors={errors} pending={pending} onChange={(options) => set({ options })} />
       {Object.keys(errors).length > 0 && <p className="error" role="alert">入力を確かめてください。</p>}
       <Problem error={error} />
       {/* 保存に失敗したときも、入力はまだ保存されていない。 */}
