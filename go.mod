@@ -2,7 +2,7 @@ module github.com/tsutsumi389/nakamise-seller-portal
 
 go 1.27.0
 
-require github.com/tsutsumi389/nakamise-service-kit v0.0.0-20261230061007-169bfae5d286
+require github.com/tsutsumi389/nakamise-service-kit v0.0.0-20261230071810-10acf7ca96f3
 
 require (
 	connectrpc.com/connect v1.21.1 // indirect
@@ -14,7 +14,7 @@ require (
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.34.0 // indirect
-	github.com/tsutsumi389/nakamise-contracts v0.0.0-20261230060817-dde078231f92 // indirect
+	github.com/tsutsumi389/nakamise-contracts v0.0.0-20261230071419-075d6bb83d47 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
 	go.opentelemetry.io/otel v1.48.0 // indirect
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.48.0 // indirect

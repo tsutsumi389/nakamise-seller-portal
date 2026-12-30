@@ -31,8 +31,10 @@ function stripLoginError(search: string): string {
   return q.size > 0 ? `?${q}` : "";
 }
 
-export async function logout() {
-  const res = await fetch("/logout", { method: "POST" });
+/** everywhere なら、ほかの端末と画面のログインも終わらせる。 */
+export async function logout({ everywhere = false } = {}) {
+  const res = await fetch(everywhere ? "/logout?everywhere=1" : "/logout", { method: "POST" });
+  if (res.status === 401) return location.reload(); // 先に切れていた。ログインの前の画面に戻す
   if (!res.ok) throw new Error("ログアウトできませんでした");
   const { url } = (await res.json()) as { url: string };
   location.assign(url);
