@@ -13,6 +13,7 @@ const paths = {
   products: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8",
   stock: "M3 20V9l9-5 9 5v11M7 20v-8h10v8M7 16h10",
   shop: "M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z",
+  layout: "M3 4h18v16H3zM3 10h18M10 10v10",
   category: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   money: "M3 6h18v12H3zM3 10h18M7 15h4",
   ledger: "M5 3h14v18H5zM9 3v18M12 8h4M12 12h4",
