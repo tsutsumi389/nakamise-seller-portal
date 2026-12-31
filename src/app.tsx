@@ -11,6 +11,7 @@ import { CouponsPage } from "./pages/coupons.tsx";
 import { OrdersCsvPage, ProductsCsvPage, StockCsvPage } from "./pages/csv.tsx";
 import { CustomersPage } from "./pages/customers.tsx";
 import { HomePage } from "./pages/home.tsx";
+import { ImageTestPage, NewImageTestPage } from "./pages/image-tests.tsx";
 import { InvoicePage } from "./pages/invoice.tsx";
 import { MessagePage, MessagesPage } from "./pages/messages.tsx";
 import { OrderPage, OrdersPage } from "./pages/orders.tsx";
@@ -182,6 +183,8 @@ export const router = createBrowserRouter([
           { path: "products/csv", Component: ProductsCsvPage },
           { path: "products", Component: ProductsPage },
           { path: "products/:productId", Component: ProductPage },
+          { path: "products/:productId/image-tests/new", Component: NewImageTestPage },
+          { path: "products/:productId/image-tests/:testId", Component: ImageTestPage },
           { path: "stock/csv", Component: StockCsvPage },
           { path: "stock", Component: StockPage },
           { path: "stock/:skuId", Component: MovementsPage },

@@ -64,3 +64,15 @@
 @media (max-width: 860px) {
   .csv-list li { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 写真のA/Bテスト */
+.image-tests { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px var(--gap-l); }
+.image-tests > div { flex: 1 1 320px; }
+.past-tests { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.past-tests li { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.photo-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 240px)); gap: var(--gap-m); }
+.photo-pair figure { display: grid; gap: 8px; margin: 0; }
+.photo-pair .image { width: 100%; height: auto; aspect-ratio: 1; }
+.photo-choices { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+.photo-choices label { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; margin: 0; cursor: pointer; }
+.photo-choices .image { width: 72px; height: 72px; }
