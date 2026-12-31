@@ -43,9 +43,10 @@ ul, ol { padding: 0; margin: 0; list-style: none; }
 .progress [aria-current] { color: var(--ink); font-weight: 700; }
 .progress [aria-current]::before { box-shadow: 0 0 0 4px #d7ede5; }
 .careful { display: grid; margin-top: var(--gap-m); padding-top: var(--gap-s); border-top: 1px solid var(--line); }
-.careful > div { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-m); padding-block: 10px; }
-.careful p { color: var(--mute); font-size: var(--text-s); }
-.careful .button { flex: none; }
+.careful > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px var(--gap-m); padding-block: 10px; }
+/* 狭い画面や長い店舗名では、ボタンを説明の下に移す。 */
+.careful p { flex: 1 1 18em; color: var(--mute); font-size: var(--text-s); }
+.careful .button { flex: 0 1 auto; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .savebar { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px var(--gap-m); padding-block: 14px; border-top: 1px solid var(--line); background: var(--ground); }
 .toasts { position: fixed; left: 50%; bottom: 32px; z-index: 5; display: grid; gap: 8px; translate: -50% 0; pointer-events: none; }
 .toasts p { display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: var(--round-full); background: var(--ink); color: var(--ground); font-weight: 700; box-shadow: var(--lift); }
