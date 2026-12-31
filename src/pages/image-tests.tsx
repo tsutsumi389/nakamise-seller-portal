@@ -79,7 +79,7 @@ function NewImageTest({ product: p }: { product: Product }) {
           <legend>比べる写真</legend>
           <div className="stack">
             <Pair a={first} b={b.startsWith("https://") ? b : undefined} noteA="いまの1枚目" noteB="試す写真" />
-            <fieldset className="choices">
+            {others.length > 0 && <fieldset className="choices">
               <legend>試す写真を選ぶ</legend>
               <div className="photo-choices">
                 {others.map((u, i) => (
@@ -87,7 +87,7 @@ function NewImageTest({ product: p }: { product: Product }) {
                 ))}
                 <label><input type="radio" name="photo" checked={!chosen} onChange={() => setChosen("")} /><span>ほかの写真</span></label>
               </div>
-            </fieldset>
+            </fieldset>}
             {!chosen && <Field label="写真のURL" hint="https:// で始まるもの">{(f) => <input {...f} type="url" required pattern="https://.*" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />}</Field>}
             <p className="sub">背景や角度など、変えるところを1つにすると、何が効いたかが分かります。同じ商品の写真だけを使ってください。</p>
           </div>
@@ -152,8 +152,8 @@ function Detail({ test: t }: { test: ImageTest }) {
         )}
         {finished && <p className="notice">{dateLabel(t.finishedAt)}に終わりました。{t.adopted ? `${imageNames[t.adopted]}を選びました。` : "1枚目の写真か、公開の状態が変わったためです。写真は入れ替えていません。"}下の数字は、終わったときのものです。</p>}
         <section className="panel stack">
-          <Pair a={t.imageUrlA} b={t.imageUrlB} noteA="はじめの写真" noteB="試した写真" />
-          <p className="sub">{dateLabel(t.startedAt)}から{dateLabel(t.endsAt)}まで、半分ずつのお客さまに見せます。</p>
+          <Pair a={t.imageUrlA} b={t.imageUrlB} noteA="はじめの写真" noteB={running ? "試している写真" : "試した写真"} />
+          <p className="sub">{dateLabel(t.startedAt)}から{dateLabel(t.finishedAt && t.finishedAt.seconds < (t.endsAt?.seconds ?? 0n) ? t.finishedAt : t.endsAt)}まで、半分ずつのお客さまに見せ{running ? "ます" : "ました"}。</p>
         </section>
         <section className="panel stack">
           {result.data && verdict ? (
