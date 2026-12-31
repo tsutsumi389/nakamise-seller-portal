@@ -1,5 +1,6 @@
 import { useQuery } from "@connectrpc/connect-query";
 import { CatalogService, ProductStatus } from "@nakamise/contracts/catalog/v1/catalog_service";
+import { ImageTestService, ImageTestState } from "@nakamise/contracts/catalog/v1/image_test_service";
 import { InventoryService } from "@nakamise/contracts/inventory/v1/inventory_service";
 import { OrderService, ReturnStatus, SellerOrderStatus } from "@nakamise/contracts/order/v1/order_service";
 import { SupportService } from "@nakamise/contracts/support/v1/support_service";
@@ -25,7 +26,9 @@ export function HomePage() {
   const drafts = useQuery(CatalogService.method.listProducts, { shopId: shop.id, status: ProductStatus.DRAFT, pageSize });
   const published = useQuery(CatalogService.method.listProducts, { shopId: shop.id, status: ProductStatus.PUBLISHED, pageSize: 1 });
   const stocks = useQuery(InventoryService.method.listStocks, { shopId: shop.id, pageSize });
+  const imageTests = useQuery(ImageTestService.method.listImageTests, { shopId: shop.id, unfinishedOnly: true });
   const base = `/shops/${shop.id}`;
+  const decide = imageTests.data?.tests.filter((t) => t.state === ImageTestState.AWAITING_DECISION);
   const low = stocks.data?.stocks.filter((s) => s.available <= lowStock);
   const todos: Todo[] = [
     { to: `${base}/orders?status=${SellerOrderStatus.CONFIRMED}`, text: "新しい注文の発送を準備する", hint: "お客さまが発送を待っています", items: orders.data?.orders.length, more: !!orders.data?.nextPageToken },
@@ -35,11 +38,12 @@ export function HomePage() {
     { to: `${base}/returns?status=${ReturnStatus.APPROVED}`, text: "戻ってきた商品を検品する", hint: "届いたら結果を登録し、返金します", items: arriving.data?.returns.length, more: !!arriving.data?.nextPageToken },
     { to: `${base}/stock?low`, text: "少なくなった在庫を確かめる", hint: `残り${lowStock}点以下の商品です`, items: low?.length, more: !!stocks.data?.nextPageToken },
     { to: `${base}/products?status=${ProductStatus.DRAFT}`, text: "下書きの商品を審査に出す", hint: "承認されると公開します", items: drafts.data?.products.length, more: !!drafts.data?.nextPageToken },
+    { to: decide?.[0] ? `${base}/products/${decide[0].productId}/image-tests/${decide[0].id}` : `${base}/products`, text: "写真のテストの結果を見て選ぶ", hint: "期間が過ぎ、使う写真を決めるのを待っています", items: decide?.length, more: false },
   ];
   const started = published.data && stocks.data && published.data.products.length > 0 && stocks.data.stocks.some((s) => s.onHand > 0n);
   const loading = !published.data || !stocks.data || todos.some((t) => t.items === undefined);
   // 読めないものが1つあっても、ほかの仕事は出す。
-  const failed = [orders, packing, returns, arriving, unread, drafts, published, stocks].some((q) => q.error && !q.data);
+  const failed = [orders, packing, returns, arriving, unread, drafts, published, stocks, imageTests].some((q) => q.error && !q.data);
   const active = todos.filter((t) => t.items);
   return (
     <div className="stack">

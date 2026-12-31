@@ -11,6 +11,7 @@ import { yen } from "../shared/format.ts";
 import { Ask, Careful, Empty, Field, Head, Loaded, More, Next, Problem, ProductImage, Progress, State } from "../shared/ui.tsx";
 import { OptionList } from "../shared/options.tsx";
 import { Unsaved } from "../shared/unsaved.tsx";
+import { ImageTests } from "./image-tests.tsx";
 import { OptionEditor } from "./option-editor.tsx";
 
 const filters = [
@@ -142,6 +143,7 @@ function ExistingProduct({ id }: { id: string }) {
               )}
               {about[p.status] && <p className="notice">{about[p.status]}</p>}
               {p.status === ProductStatus.PUBLISHED && <NoStock product={p} />}
+              <ImageTests product={p} />
               <Problem error={submit.error ?? unpublish.error} />
               {editable ? (
                 <Editor
