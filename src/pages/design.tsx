@@ -37,6 +37,7 @@ function Editor({ products }: { products: { productId: string; name: string; ima
   const [form, setForm] = useState(() => designForm(shop.design, products));
   const [dirty, setDirty] = useState(false);
   const [problem, setProblem] = useState<string>();
+  const [previewing, setPreviewing] = useState(false);
   const set = (part: Partial<DesignForm>) => { setForm((f) => ({ ...f, ...part })); setDirty(true); setProblem(undefined); };
   const setSection = (key: string, part: Partial<SectionRow>) => set({ sections: form.sections.map((s) => (s.key === key ? { ...s, ...part } : s)) });
   const locked = shop.status === ShopStatus.CLOSED || save.isPending;
@@ -97,11 +98,12 @@ function Editor({ products }: { products: { productId: string; name: string; ima
         )}
         <div className="savebar">
           <button className="button" disabled={locked}>保存する</button>
+          <button type="button" className="button quiet preview-toggle" aria-expanded={previewing} aria-controls="preview" onClick={() => setPreviewing(!previewing)}>{previewing ? "見本を閉じる" : "見本を見る"}</button>
           {problem && <span className="error" role="alert">{problem}</span>}
           <Problem error={save.error} />
         </div>
       </form>
-      <Preview form={form} name={shop.profile?.name ?? ""} description={shop.profile?.description ?? ""} />
+      <Preview open={previewing} form={form} name={shop.profile?.name ?? ""} description={shop.profile?.description ?? ""} />
     </div>
   );
 }
@@ -196,12 +198,12 @@ function Picker({ used, onPick, onClose }: { used: Set<string>; onPick: (item: I
 
 const layoutNames = { [CoverLayout.UNSPECIFIED]: "side", [CoverLayout.SIDE]: "side", [CoverLayout.WIDE]: "wide", [CoverLayout.CENTER]: "center" };
 
-/** スマートフォンでの見え方の見本。購入画面の components/shop-page.tsx に似せる。 */
-function Preview({ form: f, name, description }: { form: DesignForm; name: string; description: string }) {
+/** スマートフォンでの見え方の見本。幅の狭い画面では、open のときだけ画面の上に留めて、直しながら見られるようにする。購入画面の components/shop-page.tsx に似せる。 */
+function Preview({ open, form: f, name, description }: { open: boolean; form: DesignForm; name: string; description: string }) {
   const cover = f.coverLayout === CoverLayout.CENTER ? undefined : shownUrl(f.coverImageUrl);
   const style = (f.color ? { "--shop": f.color, "--on-shop": onColor(f.color) } : {}) as CSSProperties;
   return (
-    <aside className="preview" aria-label="見え方の見本">
+    <aside className="preview" id="preview" data-open={open || undefined} aria-label="見え方の見本">
       <p className="sub">スマートフォンでの見え方の見本</p>
       <div data-font={f.headingFont === HeadingFont.MINCHO ? "mincho" : undefined} style={style}>
         <div className="preview-cover" data-layout={layoutNames[f.coverLayout]} data-photo={cover ? true : undefined}>

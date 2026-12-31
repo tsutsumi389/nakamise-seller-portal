@@ -102,4 +102,13 @@
 .preview-story > img { aspect-ratio: 4 / 3; border-radius: var(--round-m); }
 .preview-items { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .preview-rest { margin-top: 28px; padding: 16px; border-radius: var(--round-s); background: var(--soft); color: var(--mute); text-align: center; }
-@media (max-width: 860px) { .preview { position: static; } .preview > div { max-height: none; } }
+.preview-toggle { display: none; }
+@media (max-width: 860px) {
+  .preview-toggle { display: inline-flex; }
+  /* 画面の上に留めるため、格子をやめる。格子の中では、自分の行の中でしか留まらない。 */
+  .split:has(> .preview) { display: flex; flex-direction: column; align-items: stretch; }
+  .preview { display: none; order: -1; top: 0; z-index: 2; padding-block: 8px; background: var(--ground); }
+  .preview[data-open] { display: grid; }
+  .preview > div { max-height: 38dvh; }
+  html:has(.preview[data-open]) { scroll-padding-top: calc(38dvh + 64px); }
+}
