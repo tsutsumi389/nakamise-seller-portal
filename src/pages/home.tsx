@@ -107,6 +107,7 @@ function Setup() {
     { done: stocks.data.stocks.some((s) => s.onHand > 0n), to: `${base}/stock`, text: "在庫を入れる", hint: "「入荷を足す」で、売れる数を入れます" },
     { done: !!shop.shippingRule && shop.shippingRule.flatFeeYen > 0n, to: `${base}/settings`, text: "送料を決める", hint: "決めなければ送料無料になります" },
     { done: !!shop.shippingSchedule?.leadDays, to: `${base}/settings`, text: "発送までの日数を決める", hint: "お客さまに、いつまでに発送するかを見せます" },
+    { done: !!(shop.design?.logoUrl || shop.design?.coverImageUrl || shop.design?.color), to: `${base}/design`, text: "お店のページを整える", hint: "ロゴ、写真、色で、お店らしさを出します" },
   ];
   return (
     <section className="stack">

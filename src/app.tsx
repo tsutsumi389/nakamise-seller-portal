@@ -10,6 +10,7 @@ import { ApplyPage } from "./pages/apply.tsx";
 import { CouponsPage } from "./pages/coupons.tsx";
 import { OrdersCsvPage, ProductsCsvPage, StockCsvPage } from "./pages/csv.tsx";
 import { CustomersPage } from "./pages/customers.tsx";
+import { DesignPage } from "./pages/design.tsx";
 import { HomePage } from "./pages/home.tsx";
 import { ImageTestPage, NewImageTestPage } from "./pages/image-tests.tsx";
 import { InvoicePage } from "./pages/invoice.tsx";
@@ -74,6 +75,7 @@ const menuOf = (base: string, waiting: Waiting): MenuGroup[] => [
     { to: `${base}/analytics`, text: "分析", icon: "chart" },
     { to: `${base}/customers`, text: "お客さま", icon: "people" },
     { to: `${base}/payouts`, text: "売上と入金", icon: "money" },
+    { to: `${base}/design`, text: "お店のページ", icon: "layout" },
     { to: `${base}/settings`, text: "店舗の設定", icon: "shop" },
   ] },
 ];
@@ -188,6 +190,7 @@ export const router = createBrowserRouter([
           { path: "stock/csv", Component: StockCsvPage },
           { path: "stock", Component: StockPage },
           { path: "stock/:skuId", Component: MovementsPage },
+          { path: "design", Component: DesignPage },
           { path: "settings", Component: SettingsPage },
           { path: "*", Component: Missing },
         ],
